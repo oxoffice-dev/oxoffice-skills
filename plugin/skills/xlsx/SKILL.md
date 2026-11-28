@@ -56,8 +56,8 @@ Never alias `oxoffice.xlsx` as `openpyxl`. Windows: `references/install.md`.
    recomputes everything and lists cached values that differ or are skipped (`-o OUT` writes the computed ones,
    `--exit-code` fails on a difference): run it on a workbook another program saved before quoting its figures.
    Never quote a skipped cell: say so, or work it out in Python. `cell.stale` and "Recalculation: asked on open" in
-   `inspect` stay on after an edit (Excel and Google Sheets recalculate on open too): a computed value is not
-   wrong for it. `--no-calc` / `wb.calculation = "manual"` defer the work (then `wb.recalculate()`); `TODAY` and
+   `inspect` appear only while a formula is skipped or an edit is deferred: without them every value is current.
+   `--no-calc` / `wb.calculation = "manual"` defer the work (then `wb.recalculate()`); `TODAY` and
    `NOW` read the clock (`--now`). `--drop-cached-values` / `drop_cached_values=True` empties the cached values
    for LibreOffice to compute.
 3. **A formula is written as Excel displays it after `=`**: English function names, commas
@@ -102,7 +102,7 @@ Never alias `oxoffice.xlsx` as `openpyxl`. Windows: `references/install.md`.
 | Names, tables | `oxoffice xlsx names F`, `tables F` (`--json`); map `define_name`, `add_table`, `set_totals_row`, `table_style`, `resize_table`, `rename_table[_column]`, `remove_table` | `wb.names`, `wb.define_name(name, refers_to, scope=)`; `ws.tables`, `ws.add_table(name, range, style=, totals_row=)` | the first row of a table is its header (plain text, unique) |
 | Validation, conditional formats | map `validation` (`type`, `between`, `value`...), `conditional_format` (`rule`, `style`) | `ws.set_validation(range, type, ...)`, `ws.add_conditional_format(range, rule, ...)`, `validations`, `conditional_formats` | |
 | Merge, hide, group, panes | `oxoffice xlsx merge\|unmerge F RANGE`, `rows\|columns F SPAN hide\|show\|group\|collapse\|level N\|autofit`, `panes F freeze B2\|split X Y\|remove` | `ws.merge(range)`, `hide_rows`, `group_rows`, `collapse_rows`, `freeze_panes`, `split_panes` | a merge keeps the top-left value and lists what it dropped |
-| Filter, sort | `oxoffice xlsx filter F where COL --gt 100 [--and --lt 500]\|set A1:F20\|clear\|remove`, `sort F A1:F20 --header --by C:desc` | `ws.set_filter(col, Compare(">", 100))`, `ws.sort(range, by=("C", "desc"), header=True)` | rows hide in the same call; sort moves formulas as copies; a key over formulas of a file oxoffice saved is refused: `cli.md` |
+| Filter, sort | `oxoffice xlsx filter F where COL --gt 100 [--and --lt 500]\|set A1:F20\|clear\|remove`, `sort F A1:F20 --header --by C:desc` | `ws.set_filter(col, Compare(">", 100))`, `ws.sort(range, by=("C", "desc"), header=True)` | rows hide in the same call; sort moves formulas as copies |
 | Widths, heights read, autofit | `oxoffice xlsx grid F [--json]`; `columns F A:C autofit`, `rows F 2:40 autofit` | `ws.column_dimensions`, `row_dimensions`, `hidden_rows`; `ws.autofit_columns("A:C")`, `autofit_rows("2:40")` | `grid` reads what the file stores, nothing is measured |
 | Compare | `oxoffice xlsx diff OLD NEW [--json] [--exit-code] [--align none]` | `diff(old, new)` (`from oxoffice.xlsx import diff`) | sheets, cells, formulas, comments, merges, inserted rows |
 | Render | `oxoffice xlsx convert F -t pdf\|png -o OUT`, `render F -o DIR [--pages 1,3]` | `wb.to_pdf()`, `wb.render_page_to_png(0, dpi=100)`, `page_count()` | every visible sheet on its own paper; look at the PNG before saying a layout is right |

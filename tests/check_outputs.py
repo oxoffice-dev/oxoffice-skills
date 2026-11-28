@@ -289,7 +289,7 @@ cell = lambda name, sheet, ref: read(name)[sheet][ref].value
 assert read("renamed.xlsx").sheetnames == ["Budget", "Notes"] and read("hidden.xlsx")["Summary"].sheet_state == "hidden"
 assert cell("inserted.xlsx", "Budget", "E14") == "=SUM(E4:E13)" and cell("inserted.xlsx", "Q1 notes", "B2").endswith("A4:E13,5,FALSE)")
 assert cell("gone.xlsx", "Summary", "B2") == "=#REF!*2"
-assert openpyxl.load_workbook(x / "gone-calc.xlsx", data_only=True)["Summary"]["B2"].value == "#REF!"
+assert openpyxl.load_workbook(x / "gone.xlsx", data_only=True)["Summary"]["B2"].value == "#REF!"
 objects = read("objects.xlsx")
 assert sorted(objects.defined_names) == ["Lines", "TaxRate"] and list(objects["Budget"].tables) == ["Costs"]
 assert len(objects["Budget"].data_validations.dataValidation) == 2 and len(objects["Budget"].conditional_formatting) == 2

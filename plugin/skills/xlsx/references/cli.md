@@ -145,8 +145,7 @@ Everything that holds a reference follows a sheet, row or column change: formula
 names, tables, merges, validations, conditional formats, links, notes, the filter, panes, breaks, charts (a removed
 sheet's references become `#REF!`). A change that cannot be made whole (the last sheet, rows through an array
 formula, a table's header cut, content pushed off the sheet) is refused and writes nothing. New rows take the
-formats of the row above. A removed sheet leaves the cached values of the formulas that read it as they were:
-`calc F -o OUT` writes them. `merge` keeps the top-left value and lists on stderr the cells that lost one. `autofit`
+formats of the row above. `merge` keeps the top-left value and lists on stderr the cells that lost one. `autofit`
 measures the text with the render's fonts (a font it lacks gives an estimate) and prints the widths in characters
 of the Mac's 6-pixel digit; `grid` reads the 7-pixel one.
 
@@ -162,10 +161,8 @@ oxoffice xlsx comment F add B2 "Checked" --author Ann -o OUT   # also thread, re
 ```
 
 A filter hides the rows that do not pass in the same call; editing a cell does not change them until `filter F
-reapply`. A criterion or a sort key over formulas is refused ("holds a formula whose value is not current: calculate the
-workbook first") when their values are skipped or when the file asks for a recalculation on open, as every file
-oxoffice saved does (`calc -o` does not clear that): filter and sort a file from Excel as it is, key on a column of
-plain values, or chain the steps in one Python session, where the values are current. A sort moves the cells of a
+reapply`. A criterion over formulas after a save that calculated nothing (`filter set`) is refused ("value is not current"): put
+`{"autofilter": ...}` and `{"filter": ...}` in one `edit` map, or use one Python session. A sort key is fine after any edit. A sort moves the cells of a
 row with their formulas written as if copied, notes and styles; a range is sorted exactly as given. `comment add` is
 a note, `thread` a threaded comment (dated by the clock unless `--at`), `edit` changes a note's text or a thread's
 first comment, `remove` a note or a whole thread.

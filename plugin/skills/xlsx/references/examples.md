@@ -65,7 +65,7 @@ cat > edits.json <<'JSON'
 ]
 JSON
 ox xlsx edit budget.xlsx --map edits.json -o edited.xlsx
-ox xlsx inspect edited.xlsx > inspect-edited.txt                  # "Recalculation: asked on open": Excel recalculates too
+ox xlsx inspect edited.xlsx > inspect-edited.txt                  # no "Recalculation" line: every value is current
 ox xlsx text edited.xlsx --sheet Budget                           # the figures are calculated: Qty 3 beside Total 12,600.00
 ```
 
@@ -81,11 +81,11 @@ ws = wb.sheet("Budget")
 assert ws.cell("C4").value == 3.0 and ws.cell("H4").value == "Invoiced" and ws.cell("H5").value is None
 assert ws.cell("I4").formula == 'IF(F4<DATE(2026,3,1),"yes","no")'
 assert ws.cell("I4").value == "yes" and ws.cell("E4").value == 12600.0   # calculated by the edit: 3 x 4,200
-assert ws.cell("E4").stale and wb.recalculation_needed              # budget.xlsx said False: Excel recalculates on open too
+assert not ws.cell("E4").stale and not wb.recalculation_needed      # nothing skipped: every value is current
 assert ws.cell("A3").style.font.bold and ws.cell("A3").style.fill.foreground.rgb == "FFFF00"
 assert wb.sheet("Summary").cell("B1").formula == "SUM(Budget!E4:E11)"
 assert wb.sheet("Summary").cell("B2").formula == "'Q1 notes'!B2*2"      # a sheet name with a space is quoted
-assert "Recalculation: asked on open" in open("inspect-edited.txt", encoding="utf-8").read()
+assert "Recalculation" not in open("inspect-edited.txt", encoding="utf-8").read()
 assert [s.name for s in wb.sheets] == ["Budget", "Q1 notes", "Summary"]
 print("E4 as the sheet holds it:", ws.cell("E4").text, "- the same as", 3 * 4200)
 ```
@@ -100,7 +100,7 @@ wb = Workbook("budget.xlsx")
 ws = wb.sheet("Budget")
 assert not wb.recalculation_needed and not ws.cell("E4").stale   # fresh, as Excel saved it
 ws.set_value("C4", 3)                              # a number; "3" would be text
-assert wb.recalculation_needed and ws.cell("E4").value == 12600.0   # the edit calculated the Total (and asks Excel to as well)
+assert ws.cell("E4").value == 12600.0                   # the edit calculated the Total
 ws.set_value("G5", "013")                          # a str stays text
 ws.set_value("F5", datetime.date(2026, 2, 27))     # shown yyyy-mm-dd in a General cell
 ws.set_value("H4", None)                           # clears the content
@@ -268,8 +268,7 @@ ox xlsx sheet renamed.xlsx add Summary --at 1 -o added.xlsx
 ox xlsx sheet added.xlsx hide Summary -o hidden.xlsx                        # also move Notes --to 3, show, remove
 ox xlsx insert-rows budget.xlsx 6:7 --sheet Budget -o inserted.xlsx         # also delete-rows, insert-columns, delete-columns
 ox xlsx diff budget.xlsx inserted.xlsx > diff-rows.txt                      # "6:7 rows_inserted": the rows below are not all changes
-ox xlsx sheet edited.xlsx remove "Q1 notes" -o gone.xlsx                    # what read it shows #REF!
-ox xlsx calc gone.xlsx -o gone-calc.xlsx                                    # write the values the removal changed
+ox xlsx sheet edited.xlsx remove "Q1 notes" -o gone.xlsx                    # what read it shows #REF!, values included
 ```
 
 ```python
@@ -283,8 +282,8 @@ inserted = Workbook("inserted.xlsx")
 assert inserted.sheet("Budget").cell("E14").formula == "SUM(E4:E13)"            # the total follows
 assert inserted.sheet("Q1 notes").cell("B2").formula == "VLOOKUP(B1,Budget!A4:E13,5,FALSE)"   # so does another sheet
 assert "rows_inserted" in open("diff-rows.txt", encoding="utf-8").read()
-assert Workbook("gone-calc.xlsx").sheet("Summary").cell("B2").formula == "#REF!*2"
-assert Workbook("gone-calc.xlsx").sheet("Summary").cell("B2").value == "#REF!"
+assert Workbook("gone.xlsx").sheet("Summary").cell("B2").formula == "#REF!*2"
+assert Workbook("gone.xlsx").sheet("Summary").cell("B2").value == "#REF!"
 wb = Workbook("budget.xlsx")
 wb.add_sheet("Summary", at=0)                       # at a position; rename_sheet, remove_sheet, move_sheet(name, to)
 wb.sheet("Q1 notes").hide()                         # show(), or hide(very=True)
@@ -385,7 +384,7 @@ ox xlsx panes budget.xlsx freeze B4 --sheet Budget -o frozen.xlsx               
 ox xlsx columns budget.xlsx A:B autofit --sheet Budget -o fitted.xlsx              # the width the cells need
 ox xlsx filter budget.xlsx set A3:H11 --sheet Budget -o filter-set.xlsx             # the first row is the header; no row is hidden yet
 ox xlsx filter filter-set.xlsx where C --gt 4 --and --lt 50 --sheet Budget -o filtered.xlsx   # Qty over 4 and under 50: the other rows hide
-ox xlsx sort budget.xlsx A3:H11 --header --by E:desc --sheet Budget -o sorted.xlsx      # a key of formulas needs values that are current: see cli.md
+ox xlsx sort budget.xlsx A3:H11 --header --by E:desc --sheet Budget -o sorted.xlsx
 ox xlsx grid fitted.xlsx --sheet Budget --json > grid-fitted.json                         # widths in characters, heights in points, hidden rows
 ```
 
