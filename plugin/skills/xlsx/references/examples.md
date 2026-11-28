@@ -384,6 +384,7 @@ ox xlsx panes budget.xlsx freeze B4 --sheet Budget -o frozen.xlsx               
 ox xlsx columns budget.xlsx A:B autofit --sheet Budget -o fitted.xlsx              # the width the cells need
 ox xlsx filter budget.xlsx set A3:H11 --sheet Budget -o filter-set.xlsx             # the first row is the header; no row is hidden yet
 ox xlsx filter filter-set.xlsx where C --gt 4 --and --lt 50 --sheet Budget -o filtered.xlsx   # Qty over 4 and under 50: the other rows hide
+ox xlsx filter filter-set.xlsx where F --gt 50000 --sheet Budget -o filtered-formula.xlsx   # F holds formulas: fine right after `filter set`
 ox xlsx sort budget.xlsx A3:H11 --header --by E:desc --sheet Budget -o sorted.xlsx
 ox xlsx grid fitted.xlsx --sheet Budget --json > grid-fitted.json                         # widths in characters, heights in points, hidden rows
 ```

@@ -161,8 +161,7 @@ oxoffice xlsx comment F add B2 "Checked" --author Ann -o OUT   # also thread, re
 ```
 
 A filter hides the rows that do not pass in the same call; editing a cell does not change them until `filter F
-reapply`. A criterion over formulas after a save that calculated nothing (`filter set`) is refused ("value is not current"): put
-`{"autofilter": ...}` and `{"filter": ...}` in one `edit` map, or use one Python session. A sort key is fine after any edit. A sort moves the cells of a
+reapply`. A sort and `filter where` calculate first when the values are not known current; they refuse only a formula with an unknown function, or a workbook in manual calculation. A sort key is fine after any edit. A sort moves the cells of a
 row with their formulas written as if copied, notes and styles; a range is sorted exactly as given. `comment add` is
 a note, `thread` a threaded comment (dated by the clock unless `--at`), `edit` changes a note's text or a thread's
 first comment, `remove` a note or a whole thread.
