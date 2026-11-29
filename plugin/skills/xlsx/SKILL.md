@@ -52,7 +52,7 @@ Never alias `oxoffice.xlsx` as `openpyxl`. Windows: `references/install.md`.
 2. **Formulas are calculated, for the functions oxoffice knows.** Every edit (a value, a formula, a row inserted, a
    sheet renamed) recalculates what it changed and what reads it, so `value`, `text`, `csv` and `cells` show the new
    figures. Only a **skipped** formula keeps an old value, and so does every formula reading it: a function outside
-   the 85 supported (`references/cli.md`: `STDEV`, `RANK`, `LAMBDA` are not), an external reference, a cycle. The
+   the 93 supported (`references/cli.md`: `STDEV`, `RANK`, `LAMBDA` are not), an external reference, a cycle. The
    CLI names them on stderr, Python gives `wb.recalculate().skipped`. `ox xlsx calc F`
    recomputes everything and lists cached values that differ or are skipped (`-o OUT` writes the computed ones,
    `--exit-code` fails on a difference): run it on a workbook another program saved before quoting its figures.

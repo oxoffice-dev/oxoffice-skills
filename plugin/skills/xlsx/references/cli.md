@@ -118,14 +118,14 @@ the volatile ones: `TODAY`, `NOW`, `RAND`) and prints how many were checked, dif
 with its reason and the circular references; with `-o` it writes the computed values. A number is the same when the computed one, rounded to the digits the cache is written with (10 at least), is the
 cache (`1.666666667` for 5/3 is no difference, `--exit-code` stays 0). `--now 2026-11-28T10:00:00` sets the clock. `--json`: `checked`, `computed`, `differences`, `skipped`, `cycles`.
 
-The 85 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
+The 93 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
 TRUNC`; **aggregates** `SUM SUMIF SUMIFS SUMPRODUCT SUBTOTAL AVERAGE AVERAGEIF COUNT COUNTA COUNTBLANK COUNTIF
-COUNTIFS MAX MIN MEDIAN`; **logic** `IF IFS IFERROR IFNA AND OR NOT SWITCH`; **text** `CONCAT CONCATENATE TEXTJOIN
+COUNTIFS MAX MAXIFS MIN MINIFS MEDIAN`; **logic** `IF IFS IFERROR IFNA AND OR NOT SWITCH TRUE FALSE`; **text** `CONCAT CONCATENATE TEXTJOIN
 LEFT RIGHT MID LEN LOWER UPPER TRIM SUBSTITUTE FIND SEARCH TEXT VALUE`; **lookup** `VLOOKUP HLOOKUP XLOOKUP INDEX
-MATCH CHOOSE ROW COLUMN OFFSET INDIRECT`; **dates** `DATE DAY MONTH YEAR TODAY NOW EDATE EOMONTH WEEKDAY`;
+MATCH CHOOSE ROW COLUMN OFFSET INDIRECT`; **dates** `DATE DAY MONTH YEAR TODAY NOW EDATE EOMONTH WEEKDAY WORKDAY WORKDAY.INTL NETWORKDAYS NETWORKDAYS.INTL`;
 **information** `ISBLANK ISERROR ISNA ISNUMBER ISTEXT ISLOGICAL N NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
 SEQUENCE TRANSPOSE LET`. Any other (`STDEV`, `RANK`, `LARGE`, financial and engineering functions, `LAMBDA`,
-`XMATCH`, `NETWORKDAYS`, `DATEDIF`, `TEXTSPLIT`, `GROUPBY`) is skipped: it keeps its old value, and so does every
+`XMATCH`, `DATEDIF`, `TEXTSPLIT`, `GROUPBY`) is skipped: it keeps its old value, and so does every
 formula that reads it.
 
 ## Sheets, rows, columns
@@ -182,7 +182,8 @@ its own paper and margins, at its page setup's scale or fit to pages, with autom
 `OUT_002.png`. `--date` is what `&D` and `&T` of a header or footer print (never the clock), and what `TODAY` and `NOW` read below.
 A workbook that asks Excel to calculate on open, or whose formulas hold no cached value (openpyxl wrote it), is calculated
 first on a copy, never the file: its values show, the conditional formats a formula decides apply (`expression`, `cellIs` with a formula,
-the rules only the x14 extension holds), and a chart whose references carry no cache is drawn from its cells. A file that
+the rules only the x14 extension holds, but a data bar only the extension holds and a custom icon set are left out with a
+diagnostic), and a chart whose references carry no cache is drawn from its cells. A file that
 caches every value is drawn with them, volatile ones included (`calc` gives current ones). Diagnostics (an approximated
 feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
 
