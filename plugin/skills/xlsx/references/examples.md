@@ -248,6 +248,8 @@ ws.set_formula("J4", "STDEV(C4:C11)")               # outside the supported func
 ws.set_formula("J5", "J4*2")                        # reads a skipped formula: skipped too
 ws.set_formula("J6", "SUMIF(B4:B11,\"Field\",E4:E11)+SUM(C4:C5)")   # supported: calculated at once
 assert ws.cell("J6").value == 8400.0 + 3726.0 + 14.0
+ws.set_formula("J7", "IF(ISFORMULA(E4),FORMULATEXT(E4),\"typed\")")   # the information functions are calculated too
+assert ws.cell("J7").value == "=C4*D4"
 result = wb.recalculate()                           # computed, changed, skipped, cycles
 assert [ref for ref, reason in result.skipped] == ["Budget!J4", "Budget!J5"] and not result.cycles
 assert ws.cell("J4").value is None                  # never quote a skipped cell

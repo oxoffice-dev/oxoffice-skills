@@ -118,12 +118,12 @@ the volatile ones: `TODAY`, `NOW`, `RAND`) and prints how many were checked, dif
 with its reason and the circular references; with `-o` it writes the computed values. A number is the same when the computed one, rounded to the digits the cache is written with (10 at least), is the
 cache (`1.666666667` for 5/3 is no difference, `--exit-code` stays 0). `--now 2026-11-28T10:00:00` sets the clock. `--json`: `checked`, `computed`, `differences`, `skipped`, `cycles`.
 
-The 93 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
+The 98 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
 TRUNC`; **aggregates** `SUM SUMIF SUMIFS SUMPRODUCT SUBTOTAL AVERAGE AVERAGEIF COUNT COUNTA COUNTBLANK COUNTIF
 COUNTIFS MAX MAXIFS MIN MINIFS MEDIAN`; **logic** `IF IFS IFERROR IFNA AND OR NOT SWITCH TRUE FALSE`; **text** `CONCAT CONCATENATE TEXTJOIN
 LEFT RIGHT MID LEN LOWER UPPER TRIM SUBSTITUTE FIND SEARCH TEXT VALUE`; **lookup** `VLOOKUP HLOOKUP XLOOKUP INDEX
 MATCH CHOOSE ROW COLUMN OFFSET INDIRECT`; **dates** `DATE DAY MONTH YEAR TODAY NOW EDATE EOMONTH WEEKDAY WORKDAY WORKDAY.INTL NETWORKDAYS NETWORKDAYS.INTL`;
-**information** `ISBLANK ISERROR ISNA ISNUMBER ISTEXT ISLOGICAL N NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
+**information** `ISBLANK ISERROR ISERR ISNA ISNUMBER ISTEXT ISNONTEXT ISLOGICAL ISREF ISFORMULA FORMULATEXT N NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
 SEQUENCE TRANSPOSE LET`. Any other (`STDEV`, `RANK`, `LARGE`, financial and engineering functions, `LAMBDA`,
 `XMATCH`, `DATEDIF`, `TEXTSPLIT`, `GROUPBY`) is skipped: it keeps its old value, and so does every
 formula that reads it.
@@ -184,8 +184,11 @@ A workbook that asks Excel to calculate on open, or whose formulas hold no cache
 first on a copy, never the file: its values show, the conditional formats a formula decides apply (`expression`, `cellIs` with a formula,
 the rules only the x14 extension holds, but a data bar only the extension holds and a custom icon set are left out with a
 diagnostic), and a chart whose references carry no cache is drawn from its cells. A file that
-caches every value is drawn with them, volatile ones included (`calc` gives current ones). Diagnostics (an approximated
-feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
+caches every value is drawn with them, volatile ones included (`calc` gives current ones). A chart's title is drawn, the
+one it holds or the one Excel makes up; rows without a height are fitted, also under a custom default height (Google Sheets
+writes one); notes print after the sheet's pages when its page setup says `cell_comments` `atEnd` (read only), and
+`asDisplayed` draws none and says how many; a colour emoji is a missing glyph, named in a diagnostic, and the PDF is still
+written. Diagnostics (an approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
 
 ## Known limits
 
