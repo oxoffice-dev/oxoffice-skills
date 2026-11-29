@@ -310,7 +310,7 @@ cat > objects.json <<'JSON'
   {"validation": "H4:H11", "type": "list", "value": "Done,Open,Planned"},
   {"validation": "C4:C11", "type": "whole", "between": [0, 500], "error_message": "A whole number up to 500"},
   {"conditional_format": "E4:E11", "rule": "cellIs", "operator": "greaterThan", "value": "10000", "style": {"bold": true, "fill": "FFC7CE"}},
-  {"conditional_format": "D4:D11", "rule": "dataBar", "color": "638EC6"}
+  {"conditional_format": "D4:D11", "rule": "dataBar", "color": "638EC6", "thresholds": [0, "max"], "threshold_type": "num"}
 ]
 JSON
 ox xlsx edit budget.xlsx --map objects.json -o objects.xlsx
@@ -326,6 +326,7 @@ assert sorted((n.name, n.refers_to) for n in wb.names) == [("Lines", "Budget!$A$
 ws = wb.sheet("Budget")
 assert [(v.range, v.type) for v in ws.validations] == [("H4:H11", "list"), ("C4:C11", "whole")]
 assert [(c.range, c.rule) for c in ws.conditional_formats] == [("E4:E11", "cellIs"), ("D4:D11", "dataBar")]
+assert ws.conditional_formats[1].thresholds == ["0", "max"]   # the bar starts at 0, not at the lowest value
 assert json.load(open("tables.json", encoding="utf-8"))["tables"][0]["name"] == "Costs"
 
 sales = Workbook(sheets=["Sales"])
@@ -341,11 +342,16 @@ data.set_validation("B2:B4", "whole", between=(0, 500), error_message="Up to 500
 data.set_validation("A2:A4", "list", value="North,South,East,West")
 data.add_conditional_format("C2:C4", "cellIs", operator="lessThan", value=1000, fill="FFC7CE", bold=True)
 data.add_conditional_format("B2:B4", "colorScale", colors=["F8696B", "63BE7B"])
+# White at 0 between the lowest and highest values, not at the median
+data.add_conditional_format("C2:C4", "colorScale", colors=["63BE7B", "FFFFFF", "F8696B"],
+                            thresholds=["min", 0, "max"], threshold_type="num")
 sales.define_name("Amounts", "Sales!$C$2:$C$4")
 sales.save("sales.xlsx")
 check = Workbook("sales.xlsx").sheet("Sales")
 assert [t.name for t in check.tables] == ["Orders"] and check.tables[0].style == "TableStyleLight9"
-assert len(check.validations) == 2 and len(check.conditional_formats) == 2
+assert len(check.validations) == 2 and len(check.conditional_formats) == 3
+scale = next(c for c in check.conditional_formats if (c.range, c.rule) == ("C2:C4", "colorScale"))
+assert (scale.threshold_type, scale.thresholds) == ("num", ["min", "0", "max"])
 ```
 
 ## Notes and threads
@@ -353,6 +359,7 @@ assert len(check.validations) == 2 and len(check.conditional_formats) == 2
 ```bash
 ox xlsx comment budget.xlsx edit D6 "Quote valid until April." --sheet Budget -o note-edited.xlsx   # a note's text
 ox xlsx comment budget.xlsx add B4 "Check the unit" --author Ann --sheet Budget -o note-added.xlsx
+ox xlsx comment budget.xlsx add B5 "A longer definition, in a wider box" --width 300 --height 150 --sheet Budget -o note-sized.xlsx
 ox xlsx comment budget.xlsx thread E4 "Is 3 right?" --author Ann --at "2026-11-23 09:10" --sheet Budget -o thread.xlsx
 ox xlsx comment thread.xlsx reply E4 "Yes, three." --author Bob --at "2026-11-23 10:00" --sheet Budget -o reply.xlsx
 ox xlsx comment reply.xlsx resolve E4 --sheet Budget -o resolved.xlsx                      # also reopen, remove
@@ -365,6 +372,7 @@ import datetime
 by_ref = lambda path: {c.ref: c for c in Workbook(path).sheet("Budget").comments}
 assert by_ref("note-edited.xlsx")["D6"].text == "Quote valid until April." and by_ref("note-edited.xlsx")["D6"].author == "Ada"
 assert by_ref("note-added.xlsx")["B4"].kind == "note"
+assert by_ref("note-sized.xlsx")["B5"].text == "A longer definition, in a wider box"
 done = by_ref("resolved.xlsx")["E4"]
 assert done.kind == "thread" and done.resolved and [r.text for r in done.replies] == ["Yes, three."]
 wb = Workbook("budget.xlsx")
@@ -372,6 +380,8 @@ ws = wb.sheet("Budget")
 ws.edit_comment("E12", "Checked against the signed budget.")      # the note's text; its author stays
 ws.add_thread("F4", "Ann", "Is the date firm?", at=datetime.datetime(2026, 11, 23, 9, 10))
 ws.reply("F4", "Bob", "Until March.", at=datetime.datetime(2026, 11, 23, 10, 0))
+ws.add_note("G4", "Ann", "A long definition. " * 10, width=300, height=150)   # points; the default box is 108 x 59.25
+ws.set_note_size("E12", 200, 80)                                  # resize a note already there
 wb.save("comments.xlsx")
 written = {c.ref: c for c in Workbook("comments.xlsx").sheet("Budget").comments}
 assert written["E12"].text == "Checked against the signed budget." and written["F4"].replies[0].author == "Bob"
