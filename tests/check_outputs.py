@@ -318,4 +318,17 @@ copy = read("look-py.xlsx")["Budget"]
 assert copy["A5"].hyperlink.target == "mailto:ann@example.org" and copy["A6"].hyperlink is None
 assert copy.page_setup.scale == 80 and copy.page_setup.paperSize == 1 and not copy.sheet_properties.pageSetUpPr.fitToPage
 assert (x / "dropped-page.png").read_bytes()[1:4] == b"PNG"
+# the 0.11.2 section: borders by side, copied styles, headers, print area and titles, active sheet, document properties
+sheet = read("print.xlsx")
+total = sheet["Budget"]["A12"].border
+assert (total.top.style, total.bottom.style, total.bottom.color.rgb, total.left.style) == ("thin", "double", "FF1F3864", None)
+assert sheet["Budget"]["A4"].alignment.indent == 1 and sheet["Budget"]["J3"].alignment.textRotation == 45
+assert sheet["Budget"].oddFooter.right.text == "Page &P of &N" and sheet["Budget"].oddHeader.center.text == "Footbridge budget"
+assert sheet["Budget"].print_area == "'Budget'!$A$1:$H$14" and sheet["Budget"].print_title_rows == "$1:$3"
+assert sheet.active.title == "Q1 notes" and sheet.properties.title == "Footbridge budget" and sheet.properties.creator == "Ada"
+assert [p.name for p in sheet.custom_doc_props.props] == ["Project"] and sheet.custom_doc_props.props[0].value == "Falcon"
+assert b"<Company>Acme</Company>" in zipfile.ZipFile(x / "print.xlsx").read("docProps/app.xml")
+copy = read("print-py.xlsx")
+assert copy["Budget"].print_area == "'Budget'!$A$1:$H$14,'Budget'!$J$1:$L$14" and copy["Budget"].print_title_cols == "$A:$A"
+assert copy["Budget"].HeaderFooter.differentFirst and copy["Budget"]["B4"].alignment.indent == 2 and copy.active.title == "Q1 notes"
 print("every example output as described")
