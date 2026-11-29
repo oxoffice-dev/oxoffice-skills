@@ -6,7 +6,7 @@ fresh cached values for its formulas, dates, a text code with a leading zero, tw
 a space); outputs go to new files. Blocks run in order in one folder. The sections: read; change cells; write from
 Python; CSV; a new workbook; spilling formulas; values for another reader; calculated values; sheets, rows and
 columns; names, tables, validation, conditional formats; notes and threads; hyperlinks, rich text, grid lines, page
-setup; merge, group, filter, sort, autofit; compare two workbooks; render.
+setup; borders, copied styles, print setup, document properties; merge, group, filter, sort, autofit; compare two workbooks; render.
 
 ## Read the workbook
 
@@ -428,6 +428,73 @@ assert done.page_setup.scale == 80 and not done.page_setup.fit_to_page and done.
 try:
     ws.set_page_setup(scale=80, fit_to_width=1)
 except ValueError as error:
+    print("refused:", error)
+```
+
+## Borders, copied styles, print setup, document properties
+
+```bash
+cat > print.json <<'JSON'
+[
+  {"sheet": "Budget", "range": "A12:E12", "style": {"bold": true, "border_top": "thin", "border_bottom": "double", "border_bottom_color": "1F3864"}},
+  {"range": "A4:A11", "style": {"indent": 1}},
+  {"range": "A3:H3", "style": {"text_rotation": 45}},
+  {"copy_style": "A3", "to": "J3:L3"},
+  {"page_setup": {"odd_header": "&CFootbridge budget", "odd_footer": "&RPage &P of &N"}},
+  {"print_area": "A1:H14"},
+  {"print_titles": {"rows": "1:3"}},
+  {"active_sheet": "Q1 notes"},
+  {"core_properties": {"title": "Footbridge budget", "author": "Ada"}},
+  {"app_properties": {"company": "Acme"}},
+  {"custom_property": "Project", "value": "Falcon"}
+]
+JSON
+ox xlsx edit budget.xlsx --map print.json -o print.xlsx
+ox xlsx inspect --json print.xlsx > print-inspect.json                  # active_sheet, metadata, custom_properties, used_range_including_styled
+ox xlsx cells print.xlsx J3:L3 --sheet Budget --styled > print-styled.txt   # the empty cells that carry the copied style
+```
+
+```python
+import json
+from oxoffice.xlsx import Workbook, XlsxError
+wb = Workbook("print.xlsx")
+ws = wb.sheet("Budget")
+total = ws.cell("A12").style.border
+assert total.top.style == "thin" and total.bottom.style == "double" and total.bottom.color.rgb == "1F3864"
+assert total.left.style == "none"                                          # the sides no key named are as they were
+assert ws.cell("A4").style.alignment.indent == 1 and ws.cell("J3").style.alignment.text_rotation == 45   # copy_style
+assert ws.page_setup.header_footer.odd_footer == "&RPage &P of &N" and ws.page_setup.print_area == "Budget!$A$1:$H$14"
+assert ws.page_setup.print_titles == "Budget!$1:$3" and wb.active_sheet.name == "Q1 notes"
+assert wb.core_properties.title == "Footbridge budget" and wb.app_properties.company == "Acme"
+assert wb.custom_properties.get("Project").value == "Falcon"
+assert ws.used_range == "A1:H12" and ws.used_range_including_styled == "A1:L12"      # J3:L3 hold a style and no value
+assert {c.ref for c in ws.cells("A1:L20", include_styled=True)} - {c.ref for c in ws.cells("A1:L20")} >= {"J3", "K3", "L3"}
+info = json.load(open("print-inspect.json", encoding="utf-8"))
+assert info["active_sheet"] == "Q1 notes" and info["metadata"]["title"] == "Footbridge budget"
+assert info["sheets"][0]["used_range_including_styled"] == "A1:L12" and open("print-styled.txt", encoding="utf-8").read().startswith("J3\t")
+
+wb = Workbook("budget.xlsx")
+ws = wb.sheet("Budget")
+ws.set_style("A12:E12", border_top="thin", border_bottom="double", border_bottom_color="1F3864")   # one side at a time
+ws.set_style("B4:B11", indent=2, font_color="auto", fill="none")          # parts back to their default
+ws.set_style("A3:H3", reset=["fill", "border"], text_rotation=45)          # whole parts back, then the keys
+ws.copy_style("A3", "J3:L3")                                               # the whole style of a cell, also from another sheet
+ws.set_page_setup(odd_footer="&CPage &P", different_first=True, first_footer="&CFootbridge")
+ws.set_print_area(["A1:H14", "J1:L14"])
+ws.set_print_titles(rows="1:3", columns="A:A")
+wb.active_sheet = "Q1 notes"                                               # a sheet, its name or its 0-based position
+wb.core_properties.title = "Footbridge budget"
+wb.app_properties.company = "Acme"
+wb.custom_properties.set("Project", "Falcon")                              # a str, int, float, bool or datetime
+wb.save("print-py.xlsx")
+done = Workbook("print-py.xlsx")
+assert done.sheet("Budget").page_setup.print_area == "Budget!$A$1:$H$14,Budget!$J$1:$L$14"
+assert done.sheet("Budget").page_setup.print_titles == "Budget!$A:$A,Budget!$1:$3"
+assert done.sheet("Budget").cell("K3").style.alignment.text_rotation == 45 and done.active_sheet.name == "Q1 notes"
+assert done.sheet("Budget").page_setup.header_footer.different_first and done.core_properties.title == "Footbridge budget"
+try:
+    wb.define_name("_xlnm.Print_Area", "Budget!$A$1:$B$2", scope="Budget")   # the built-in names have their own setters
+except XlsxError as error:
     print("refused:", error)
 ```
 
