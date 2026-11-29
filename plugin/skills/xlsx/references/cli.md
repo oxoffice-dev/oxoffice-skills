@@ -24,12 +24,12 @@ then shows an error).
 
 | Command | Output |
 |---|---|
-| `oxoffice xlsx inspect [--json] F` | the file, its class, date system, whether a recalculation is asked, and each sheet: position, name, kind (`worksheet`, `chartsheet`, `dialogsheet`, `macrosheet`), state (hidden ones listed), used range. `--json` adds each sheet's page setup (margins, paper, orientation, scale, header and footer, breaks, print area and titles) |
+| `oxoffice xlsx inspect [--json] F` | the file, its class, date system, whether a recalculation is asked, and each sheet: position, name, kind (`worksheet`, `chartsheet`, `dialogsheet`, `macrosheet`), state (hidden ones listed), used range. `--json` adds each sheet's `show_gridlines`, `tab_color`, page setup (margins, paper, orientation, scale, fit, header and footer, breaks, print area and titles) and `objects` (`hyperlinks`, tables, validations, conditional formats) |
 | `oxoffice xlsx text [--sheet S]... F` | the cached values (rule 2 of SKILL.md: those of a skipped formula may be old; `calc F` lists them); per sheet `# NAME` then its rows, tab-separated, the texts Excel displays (empty rows left out: no addresses; use `--markdown` or `cells` when addresses matter) |
 | `oxoffice xlsx text --markdown [--sheet S]... F` | `## NAME` and one table per sheet, headed by the column letters, each row led by its number: every value keeps its address. `\|` is escaped, line breaks are `<br>`, chart and dialog sheets are headed without a table |
 | `oxoffice xlsx text --json [--sheet S]... F` | `{"date1904", "recalculation_needed", "schema", "sheets": [{"sheet" (from 1), "name", "kind", "state", "used_range", "merged", "comments", "cells": [{"ref", "text", "type" (`text`, `number`, `boolean`, `error`), "value" (a number, a date as its serial), "formula" and `"stale"` when it is a formula}]}]}`; only cells that hold something |
 | `oxoffice xlsx csv [--sheet S] [--raw] [--delimiter C\|tab] [--bom] [-o OUT] F` | one sheet from A1 to the end of its used range: CRLF line ends, RFC 4180 quoting; the displayed texts, or `--raw` the stored values (shortest number, dates as serials, `TRUE` / `FALSE`, error codes) |
-| `oxoffice xlsx cells [--sheet S] [--json] F RANGE` | the cells that hold something, `REF<TAB>text<TAB>=formula`. `--json`: `{"name", "sheet", "range", "merged", "cells": [...]}`, each cell with `ref`, `type`, `value`, `text`, `formula` (as Excel displays it), `stored_formula` (`_xlfn.XLOOKUP(...)`), `formula_kind` (`shared`, `array`, `data_table`, null), `array_range`, `stale`, `number_format` and the resolved `style` (`font`, `fill`, `border`, `alignment`, `protection`, colours as `rgb` with their source) |
+| `oxoffice xlsx cells [--sheet S] [--json] F RANGE` | the cells that hold something, `REF<TAB>text<TAB>=formula`. `--json`: `{"name", "sheet", "range", "merged", "cells": [...]}`, each cell with `ref`, `type`, `value`, `text`, `formula` (as Excel displays it), `stored_formula` (`_xlfn.XLOOKUP(...)`), `formula_kind` (`shared`, `array`, `data_table`, null), `array_range`, `stale`, `number_format` and the resolved `style` (`font`, `fill`, `border`, `alignment`, `protection`, colours as `rgb` with their source), `hyperlink` (`range`, `target`, `location`, `tooltip`, `display`, or null) and, on a rich text cell only, `runs` (`text`, `font`, `family`, `charset`, `scheme`) |
 | `oxoffice xlsx comments [--sheet S]... [--json] F` | notes and comment threads: `Sheet!REF (note\|thread) Author: text`, replies indented. `--json`: per sheet `comments` with `ref`, `kind`, `author`, `date` (threads only), `text`, `resolved`, `replies` |
 | `oxoffice xlsx grid [--sheet S]... [--json] F` | per sheet the default column width and row height, each column run's width (characters), each row's height (points) and outline level, and the hidden rows, each hidden `by filter` (what `SUBTOTAL` 1 to 11 leave out) or `by manual`. What the file stores: nothing is measured |
 | `oxoffice xlsx names [--json] F`, `tables [--json] F` | defined names with their scope and formula; tables with sheet, range and columns |
@@ -73,6 +73,7 @@ nothing. Each entry does one thing:
 | `{"cell": "B2", "value": 3}` | a number, a string, `true`, `false`, or `null` (clears the content); a string is never a formula |
 | `{"cell": "D2", "formula": "B2*C2"}` | a formula; `"stored": true` for the stored form, `"spill": true` or `"spill": "J2:J5"` for a spilling one |
 | `{"cell": "E2", "date": "2026-01-05"}` | a date, a date and time (`2026-01-05 14:30:00`) or a time |
+| `{"cell": "B3", "rich_text": ["plain ", {"text": "bold", "bold": true, "font_color": "C00000"}]}` | rich text, each run a string or an object with `text` and the parts of a font (`bold`, `italic`, `underline`, `strike`, `vertical_align`, `font_name`, `font_size`, `font_color`, `family`, `charset`, `scheme`); a part left out is not set; a `value` over it makes the cell plain |
 | `{"range": "A1:F1", "style": {"bold": true, "fill": "FFFF00"}}` | changes the parts given: `bold`, `italic`, `underline`, `strike`, `font_name`, `font_size`, `font_color`, `fill`, `border` (`thin`, `medium`, `thick`, `double`, `none`), `border_color`, `horizontal`, `vertical`, `wrap_text`, `number_format` |
 | `{"range": "C2:C8", "number_format": "0.00"}` | a number format code (`yyyy-mm-dd`, `#,##0.00`, `0%`) |
 | `{"range": "A20:B30", "clear": "contents"}` | `contents`, `formats` or `all` |
@@ -98,13 +99,15 @@ The same map takes the entries below. Each acts on the sheet of the entry.
 | `{"rename_sheet": {"from": "Old", "to": "New"}}`, `{"remove_sheet": "Old"}`, `{"move_sheet": "Old", "to": 1}`, `{"sheet_state": "Old", "state": "hidden"}`, `{"add_sheet": "S", "at": 2}` | sheets; state `visible`, `hidden` or `veryHidden`; every reference follows |
 | `{"insert_rows": "5:6"}`, `{"delete_rows": "5"}`, `{"insert_columns": "C:D"}`, `{"delete_columns": "C"}` | rows and columns |
 | `{"merge": "A1:C2", "across": false}`, `{"unmerge": "A1:C2"}` | merges |
-| `{"rows": "3:5", "hidden": true}`, `{"rows": "3:8", "group": true}`, `{"columns": "B:D", "collapse": true}`, `"level": 2`, `"reset": true` | hide, group, collapse (`false` ungroups, expands), outline level, back to automatic |
+| `{"rows": "3:5", "hidden": true}`, `{"rows": "3:8", "group": true}`, `{"columns": "B:D", "collapse": true}`, `"level": 2`, `"reset": true`, `"autofit": true` | hide, group, collapse (`false` ungroups, expands), outline level, back to automatic, fit to the content |
 | `{"panes": "split", "x": 120, "y": 40}`, `{"panes": null}` | a split view (points); `freeze` as above |
 | `{"define_name": "Rate", "refers_to": "Budget!$B$15", "scope": "Budget"}`, `{"remove_name": "Rate"}`, `{"rename_name": "Rate", "to": "Tax"}` | defined names (a workbook name without `scope`); formulas follow a rename |
 | `{"add_table": "Costs", "range": "A3:H11", "style": "TableStyleMedium2", "totals_row": true}`, `{"resize_table": "Costs", "range": "A3:H20"}`, `{"rename_table": "Costs", "to": "Spend"}`, `{"rename_table_column": "Costs", "from": "Qty", "to": "Units"}`, `{"table_style": "Costs", "style": null}`, `{"set_totals_row": "Costs", "on": false}`, `{"remove_table": "Costs"}` | tables: the first row of the range holds the column names (plain text, unique); the totals row goes under the range (`Total`, then a `SUBTOTAL`), so that row must be free; `remove_table` keeps the cells |
 | `{"validation": "H4:H11", "type": "list", "value": "Open,Done"}`, `{"validation": "C4:C11", "type": "whole", "between": [0, 500], "error_message": "..."}`, `{"remove_validation": "C4:C11"}` | data validation; `type`: `whole`, `decimal`, `list` (`"a,b,c"` or `"=$D$1:$D$5"`), `date`, `time`, `textLength`, `custom`; `operator`, `value`, `value2`, `allow_blank`, `dropdown`, `error_style`, `input_title`, `input_message`, `error_title`, `error_message` |
 | `{"conditional_format": "E4:E11", "rule": "cellIs", "operator": "greaterThan", "value": "10000", "style": {"bold": true, "fill": "FFC7CE"}}`, `{"remove_conditional_format": "E4:E11", "priority": 2}` | `rule`: `cellIs`, `expression` (`formula`), `containsText`, `notContainsText`, `beginsWith`, `endsWith` (`text`), `duplicateValues`, `uniqueValues`, `top10` (`rank`, `percent`, `bottom`), `aboveAverage` (`below`), `colorScale` (`colors`), `dataBar` (`color`); a style has no font name, size or alignment |
 | `{"comment": "B2", "text": "Check", "author": "Ann"}` (a note; `"thread": true`, `"at": "2026-11-23 09:10"` for a thread), `{"reply": "B2", "text": "...", "author": "Bob"}`, `{"edit_comment": "B2", "text": "..."}`, `{"resolve": "B2", "resolved": false}`, `{"remove_comment": "B2"}`, `{"remove_reply": "B2", "index": 0}` | notes and threads |
+| `{"hyperlink": "B2", "target": "mailto:ann@example.org", "tooltip": "Write to Ann"}`, `{"hyperlink": "B2:C2", "location": "Sheet2!A1", "display": "Totals"}`, `{"remove_hyperlink": "B2"}` | links: `target` is an address outside the workbook, as the file stores it (no scheme added), `location` a place of the workbook (`Sheet2!A1`, a name), both a place of another file; a link on exactly the same cells is replaced; the cells' text and look stay |
+| `{"show_gridlines": false}`, `{"tab_color": "1F77B4"}` (`null` removes it), `{"page_setup": {"paper_size": 9, "orientation": "landscape", "scale": 80}}`, `{"page_setup": {"fit_to_width": 1, "fit_to_height": 0}}` | the sheet's look and print setup: `paper_size` is an id (1 Letter, 9 A4), `orientation` `portrait`, `landscape` or `default`, `scale` 10 to 400 or a fit to that many pages across and down (0: as many as it takes), never both; margins, headers and footers, breaks and the print area stay read only |
 | `{"autofilter": "A1:F20"}`, `{"filter": "C", "gt": 100, "and_lt": 500}`, `{"filter": "C", "values": ["a", "b"]}`, `{"filter": "C", "clear": true}`, `{"filter": null}` | filters (`eq`, `ne`, `gt`, `ge`, `lt`, `le`, `begins`, `ends`, `contains`, `not_contains`, the second with `and_` or `or_`; `blanks_only`, `non_blanks`); `"table"` for a table's |
 | `{"sort": "A1:F20", "by": [{"column": "C", "descending": true}, {"header": "Name"}], "header": true}`, `{"sort": true, "table": "Costs", "by": [...], "header": true}` | sort; `"filter": true` for the sheet's filter |
 
@@ -112,15 +115,15 @@ The same map takes the entries below. Each acts on the sheet of the entry.
 
 `oxoffice xlsx calc F [--all] [--now T] [--exit-code] [--json] [-o OUT]` recomputes every formula (`--all` also lists
 the volatile ones: `TODAY`, `NOW`, `RAND`) and prints how many were checked, differ and were skipped, each skipped one
-with its reason and the circular references; with `-o` it writes the computed values. `--now 2026-11-28T10:00:00` sets
-the clock. `--json`: `checked`, `computed`, `differences`, `skipped`, `cycles`.
+with its reason and the circular references; with `-o` it writes the computed values. A number is the same when the computed one, rounded to the digits the cache is written with (10 at least), is the
+cache (`1.666666667` for 5/3 is no difference, `--exit-code` stays 0). `--now 2026-11-28T10:00:00` sets the clock. `--json`: `checked`, `computed`, `differences`, `skipped`, `cycles`.
 
-The 84 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
+The 85 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
 TRUNC`; **aggregates** `SUM SUMIF SUMIFS SUMPRODUCT SUBTOTAL AVERAGE AVERAGEIF COUNT COUNTA COUNTBLANK COUNTIF
 COUNTIFS MAX MIN MEDIAN`; **logic** `IF IFS IFERROR IFNA AND OR NOT SWITCH`; **text** `CONCAT CONCATENATE TEXTJOIN
 LEFT RIGHT MID LEN LOWER UPPER TRIM SUBSTITUTE FIND SEARCH TEXT VALUE`; **lookup** `VLOOKUP HLOOKUP XLOOKUP INDEX
 MATCH CHOOSE ROW COLUMN OFFSET INDIRECT`; **dates** `DATE DAY MONTH YEAR TODAY NOW EDATE EOMONTH WEEKDAY`;
-**information** `ISBLANK ISERROR ISNA ISNUMBER ISTEXT ISLOGICAL NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
+**information** `ISBLANK ISERROR ISNA ISNUMBER ISTEXT ISLOGICAL N NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
 SEQUENCE TRANSPOSE LET`. Any other (`STDEV`, `RANK`, `LARGE`, financial and engineering functions, `LAMBDA`,
 `XMATCH`, `NETWORKDAYS`, `DATEDIF`, `TEXTSPLIT`, `GROUPBY`) is skipped: it keeps its old value, and so does every
 formula that reads it.
@@ -175,10 +178,13 @@ oxoffice xlsx render F -o DIR [--pages 1,3-5] [--format png] [--dpi 150]        
 ```
 
 Every visible sheet prints, one after the other, as Excel's own export does: its print area, else its used range, on
-its own paper and margins, at 100 % with automatic page breaks. A multi-page image writes `OUT_001.png`,
-`OUT_002.png`. `--date` is what `&D` and `&T` of a header or footer print (never the clock). Diagnostics (an
-approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look
-at the PNG.
+its own paper and margins, at its page setup's scale or fit to pages, with automatic page breaks. A multi-page image writes `OUT_001.png`,
+`OUT_002.png`. `--date` is what `&D` and `&T` of a header or footer print (never the clock), and what `TODAY` and `NOW` read below.
+A workbook that asks Excel to calculate on open, or whose formulas hold no cached value (openpyxl wrote it), is calculated
+first on a copy, never the file: its values show, the conditional formats a formula decides apply (`expression`, `cellIs` with a formula,
+the rules only the x14 extension holds), and a chart whose references carry no cache is drawn from its cells. A file that
+caches every value is drawn with them, volatile ones included (`calc` gives current ones). Diagnostics (an approximated
+feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
 
 ## Known limits
 
