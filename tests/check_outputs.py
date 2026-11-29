@@ -303,4 +303,19 @@ assert "A13:D13" in [str(r) for r in read("merged-cells.xlsx")["Budget"].merged_
 assert read("frozen.xlsx")["Budget"].freeze_panes == "B4" and read("grouped.xlsx")["Budget"].row_dimensions[4].outlineLevel == 1
 assert read("layout.xlsx")["Budget"].auto_filter.ref == "A3:H11" and read("layout.xlsx")["Budget"].freeze_panes == "B4"
 assert (x / "budget.pdf").read_bytes().startswith(b"%PDF") and (x / "page.png").read_bytes()[1:4] == b"PNG"
+# the 0.11.0 section: hyperlinks, rich text, grid lines, tab colour, page setup; a render of a file without values
+for name in ("look.xlsx", "look-py.xlsx"):
+    look = openpyxl.load_workbook(x / name, rich_text=True)["Budget"]
+    assert look.sheet_view.showGridLines is False and look.sheet_properties.tabColor.rgb == "FF1F77B4"
+assert read("look.xlsx")["Budget"]["A4"].hyperlink.target == "https://example.org/survey"
+assert read("look.xlsx")["Budget"]["J4"].hyperlink.location == "'Q1 notes'!A1"
+page = read("look.xlsx")["Budget"]
+assert page.page_setup.paperSize == 9 and page.page_setup.orientation == "landscape" and page.sheet_properties.pageSetUpPr.fitToPage
+assert page.page_setup.fitToWidth == 1 and page.page_setup.fitToHeight == 0
+rich = openpyxl.load_workbook(x / "look.xlsx", rich_text=True)["Budget"]["J5"].value
+assert str(rich) == "Due soon" and rich[1].font.b and rich[1].font.color.rgb == "FFC00000"
+copy = read("look-py.xlsx")["Budget"]
+assert copy["A5"].hyperlink.target == "mailto:ann@example.org" and copy["A6"].hyperlink is None
+assert copy.page_setup.scale == 80 and copy.page_setup.paperSize == 1 and not copy.sheet_properties.pageSetUpPr.fitToPage
+assert (x / "dropped-page.png").read_bytes()[1:4] == b"PNG"
 print("every example output as described")

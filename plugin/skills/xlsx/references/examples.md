@@ -5,8 +5,8 @@ up in SKILL.md: `ox` runs the CLI and Python blocks run with `oxpy`. `budget.xls
 fresh cached values for its formulas, dates, a text code with a leading zero, two notes and a sheet whose name holds
 a space); outputs go to new files. Blocks run in order in one folder. The sections: read; change cells; write from
 Python; CSV; a new workbook; spilling formulas; values for another reader; calculated values; sheets, rows and
-columns; names, tables, validation, conditional formats; notes and threads; merge, group, filter, sort, autofit;
-compare two workbooks; render.
+columns; names, tables, validation, conditional formats; notes and threads; hyperlinks, rich text, grid lines, page
+setup; merge, group, filter, sort, autofit; compare two workbooks; render.
 
 ## Read the workbook
 
@@ -375,6 +375,60 @@ written = {c.ref: c for c in Workbook("comments.xlsx").sheet("Budget").comments}
 assert written["E12"].text == "Checked against the signed budget." and written["F4"].replies[0].author == "Bob"
 ```
 
+## Hyperlinks, rich text, grid lines, tab colour, page setup
+
+```bash
+cat > look.json <<'JSON'
+[
+  {"sheet": "Budget", "hyperlink": "A4", "target": "https://example.org/survey", "tooltip": "The survey brief"},
+  {"cell": "J4", "value": "Notes"},
+  {"hyperlink": "J4", "location": "'Q1 notes'!A1"},
+  {"cell": "J5", "rich_text": ["Due ", {"text": "soon", "bold": true, "font_color": "C00000"}]},
+  {"show_gridlines": false},
+  {"tab_color": "1F77B4"},
+  {"page_setup": {"paper_size": 9, "orientation": "landscape", "fit_to_width": 1, "fit_to_height": 0}}
+]
+JSON
+ox xlsx edit budget.xlsx --map look.json -o look.xlsx
+ox xlsx cells look.xlsx A4:J5 --sheet Budget --json > look-cells.json          # `hyperlink` on a linked cell, `runs` on a rich one
+ox xlsx inspect --json look.xlsx > look-inspect.json                           # `show_gridlines`, `tab_color`, `page_setup`
+```
+
+```python
+import json
+from oxoffice.xlsx import Workbook
+ws = Workbook("look.xlsx").sheet("Budget")
+assert ws.cell("A4").hyperlink.target == "https://example.org/survey" and ws.cell("A4").value == "Survey of the river bank"
+assert ws.cell("J4").hyperlink.location == "'Q1 notes'!A1" and [h.range for h in ws.hyperlinks] == ["A4", "J4"]
+assert [(r.text, r.font.bold) for r in ws.cell("J5").runs] == [("Due ", False), ("soon", True)] and ws.cell("J5").value == "Due soon"
+assert ws.show_gridlines is False and ws.tab_color == "1F77B4"
+assert (ws.page_setup.paper_size, ws.page_setup.orientation, ws.page_setup.fit_to_width, ws.page_setup.fit_to_height) == (9, "landscape", 1, 0)
+sheet = json.load(open("look-inspect.json", encoding="utf-8"))["sheets"][0]
+assert sheet["show_gridlines"] is False and sheet["tab_color"] == "1F77B4" and sheet["page_setup"]["orientation"] == "landscape"
+cells = {c["ref"]: c for c in json.load(open("look-cells.json", encoding="utf-8"))["cells"]}
+assert cells["A4"]["hyperlink"]["target"] == "https://example.org/survey" and cells["J5"]["runs"][1]["font"]["bold"]
+
+wb = Workbook("budget.xlsx")
+ws = wb.sheet("Budget")
+ws.set_hyperlink("A5", "mailto:ann@example.org", tooltip="Write to Ann")   # the cell's text and look stay as they are
+ws.set_hyperlink("A6", location="'Q1 notes'!B2")                           # a place of the workbook
+ws.remove_hyperlink("A6")
+ws.set_rich_text("J6", ["Total ", ("checked", {"italic": True}), " twice"]) # a str, or (text, parts)
+ws.set_rich_text("J7", ws.cell("J6").runs)                                   # what `Cell.runs` gives copies rich text
+ws.show_gridlines = False
+ws.tab_color = "1F77B4"                                                      # None removes it
+ws.set_page_setup(paper_size=1, orientation="portrait", scale=80)            # scale or fit_to_width / fit_to_height, not both
+wb.save("look-py.xlsx")
+done = Workbook("look-py.xlsx").sheet("Budget")
+assert [h.range for h in done.hyperlinks] == ["A5"] and done.cell("A5").hyperlink.tooltip == "Write to Ann"
+assert done.cell("J7").value == "Total checked twice" and done.cell("J7").runs[1].font.italic
+assert done.page_setup.scale == 80 and not done.page_setup.fit_to_page and done.page_setup.paper_size == 1
+try:
+    ws.set_page_setup(scale=80, fit_to_width=1)
+except ValueError as error:
+    print("refused:", error)
+```
+
 ## Merge, group, freeze, filter, sort, autofit, widths
 
 ```bash
@@ -439,6 +493,7 @@ assert "C4" in changes.to_json()
 ox xlsx convert budget.xlsx -t pdf -o budget.pdf 2> render-notes.txt             # every visible sheet, on its own paper
 ox xlsx convert budget.xlsx -t png --pages 1 --dpi 100 -o page.png
 ox xlsx render budget.xlsx --pages 1 -o pages --dpi 80                           # pages/budget_page1.png
+ox xlsx convert dropped.xlsx -t png --pages 1 --dpi 100 -o dropped-page.png      # no cached values: calculated first, as drawn from kept.xlsx
 ```
 
 ```python
@@ -450,4 +505,7 @@ png = wb.render_page_to_png(0, dpi=100)              # page 0, None past the las
 assert png[:4] == b"\x89PNG" and wb.render_page_to_png(99) is None
 open("budget-page.png", "wb").write(png)             # look at it before saying the layout is right
 assert open("budget.pdf", "rb").read(4) == b"%PDF" and open("page.png", "rb").read(4) == b"\x89PNG"
+dropped, kept = Workbook("dropped.xlsx"), Workbook("kept.xlsx")      # formulas without values, and with them
+assert dropped.render_page_to_png(0, dpi=100) == kept.render_page_to_png(0, dpi=100) == open("dropped-page.png", "rb").read()
+assert dropped.sheet("Budget").cell("E4").value is None            # a copy was calculated: the workbook is as it was
 ```
