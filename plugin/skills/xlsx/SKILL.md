@@ -15,19 +15,19 @@ setup, and renders to PDF and PNG.
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.11.0 or later (written and checked with 0.11.0): the one installed, else through a package
+Needs **oxoffice** 0.11.1 or later (written and checked with 0.11.1): the one installed, else through a package
 manager. Take the first way that works, keep it. Each defines two shell functions (bash, zsh): `ox`, the CLI, and
 `oxpy`, a Python with oxoffice. Shell state is lost between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.11.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.11.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.11.0' python "$@"; }`.
+   both print 0.11.1 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.11.1' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.11.1' python "$@"; }`.
 3. **pip in a virtual environment** of its own, made once (`Scripts` for `bin` on Windows):
 
    ```bash
    V="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv"
-   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.11.0'; }
+   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.11.1'; }
    ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/oxoffice" "$@"; }
    oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/python" "$@"; }
    ```
@@ -52,7 +52,7 @@ Never alias `oxoffice.xlsx` as `openpyxl`. Windows: `references/install.md`.
 2. **Formulas are calculated, for the functions oxoffice knows.** Every edit (a value, a formula, a row inserted, a
    sheet renamed) recalculates what it changed and what reads it, so `value`, `text`, `csv` and `cells` show the new
    figures. Only a **skipped** formula keeps an old value, and so does every formula reading it: a function outside
-   the 93 supported (`references/cli.md`: `STDEV`, `RANK`, `LAMBDA` are not), an external reference, a cycle. The
+   the 98 supported (`references/cli.md`: `STDEV`, `RANK`, `LAMBDA` are not), an external reference, a cycle. The
    CLI names them on stderr, Python gives `wb.recalculate().skipped`. `ox xlsx calc F`
    recomputes everything and lists cached values that differ or are skipped (`-o OUT` writes the computed ones,
    `--exit-code` fails on a difference): run it on a workbook another program saved before quoting its figures.
