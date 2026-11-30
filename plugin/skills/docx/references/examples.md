@@ -58,6 +58,26 @@ change or a simple field; the message names the paragraphs, their part and style
 replaces what it reaches and leaves the rest. Comments are not searched. The command line does the same:
 `oxoffice docx replace F --map pairs.json -o OUT` (`--allow-unreached`).
 
+## Edits as tracked changes
+
+```bash
+ox docx replace report.docx -p "Issue B" -v "Issue C" --expect 2 --track-author "Reviewer" -o issue-c-tracked.docx
+```
+
+```python
+import oxoffice.docx
+doc = oxoffice.docx.Document.open("report.docx")
+with doc.track_changes("Reviewer", timestamp="2026-11-30T09:00:00Z"):   # every edit inside is a revision
+    doc.replace_all([("three points lower", "two points lower", 1)])
+    doc.add_paragraph("Checked again on site.")
+print(len(doc.revisions), {r.author for r in doc.revisions})
+doc.save("tracked.docx")
+```
+
+A replacement deletes each whole match and inserts its value, as Word's tracked Replace All. Formatting, rows,
+tables, pictures, notes and `move_content` are tracked too; an edit the session cannot record raises `DocxError`
+and changes nothing. `oxoffice docx revision list tracked.docx` shows the revisions.
+
 ## Replace in one paragraph or one table cell
 
 ```python

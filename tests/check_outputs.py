@@ -71,6 +71,10 @@ actions = [cell_text("scoped.docx", "Ref", r, 5) for r in (1, 5)]
 assert actions == ["Monitor", "No action"]
 issue = texts_of("issue-c.docx")
 assert any("Issue C" in s for s in issue) and not any("Issue B" in s for s in issue)
+for name in ("issue-c-tracked.docx", "tracked.docx"):
+    revisions = oxoffice.docx.Document.open(d / name).revisions
+    assert revisions and {r.author for r in revisions} == {"Reviewer"}
+assert any("two points lower" in s for s in texts_of("tracked.docx"))
 report = texts_of("report.docx")
 for name in ("checked.docx", "accepted.docx"):
     lines = texts_of(name)
