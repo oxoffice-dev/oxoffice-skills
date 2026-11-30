@@ -37,6 +37,7 @@ record: `output`, `scope` and the result (`comment_id`, `main_story_revisions`, 
 oxoffice docx replace F -p OLD -v NEW --expect N -o OUT
 oxoffice docx replace F --map pairs.json -o OUT [--json]          # [{"placeholder": "{{name}}", "value": "Ada", "expect": 2}, ...]
 oxoffice docx replace F --regex -p '(\d{4})-(\d{2})-(\d{2})' -v '$3/$2/$1' --expect N -o OUT
+oxoffice docx replace F -p OLD -v NEW --expect N --track-author NAME [--track-timestamp T | --track-undated] -o OUT
 ```
 Literal, run-aware (a match may cross runs; the new text takes the first matched run's formatting). Reaches
 the body, its tables, content controls, tracked insertions, simple fields, smart tags and text boxes, headers
@@ -47,6 +48,10 @@ exactly N matches were replaced (without it, any count is written). Occurrences 
 and a literal `replace` refuses, writing nothing, when a paragraph that held the text (outside the comments) still
 holds it after the replacement: the error names the pair, how many are left and where. `--allow-unreached`
 publishes with the reachable occurrences replaced (not with `--regex`, which is not checked).
+`--track-author NAME` writes the replacements as tracked changes by NAME, as Word's tracked Replace All
+(each whole match deleted, its value inserted), dated now, at `--track-timestamp` (RFC 3339) or undated with
+`--track-undated`; a match in a text box, or an edit tracked changes cannot record, is refused and nothing is
+written.
 `--map` applies the pairs in order (a later pair sees what an earlier one wrote), all or nothing: a pair whose
 `expect` is not met stops with an error naming it ("pair 0: expected 3 replacement(s) of ..., found 2")
 and writes nothing. A pair without `expect` writes whatever it finds, nothing included: give every pair its
