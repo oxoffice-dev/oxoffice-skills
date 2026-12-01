@@ -112,8 +112,8 @@ call, `p.text` 27 ms, `run.text` 0.14 s, the replacements in one paragraph, cell
 `move_content` and internal hyperlinks about 1 s, the section and page calls 0.5 to 0.7 s. A large `styles.xml`
 costs nothing per edit. So:
 
-- Make many replacements in one call: `doc.replace_all([(old, new, n), ...])`, or for replacements alone in a large
-  file `oxoffice docx replace F --map pairs.json -o OUT`, faster than the binding (docx-python-replace-slower).
+- Make many replacements in one call: `doc.replace_all([(old, new, n), ...])`, or for replacements alone
+  `oxoffice docx replace F --map pairs.json -o OUT` (one call, every pair with its count).
 - Make many other edits in a document built aside, which is small, then insert it with one `insert_document`: a
   new `oxoffice.docx.Document()`, or a copy of the target (`oxoffice.docx.Document.from_bytes(doc.to_bytes())`)
   emptied by one `remove_content_range(start, end)` to start from its styles.
