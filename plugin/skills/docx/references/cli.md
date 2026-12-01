@@ -17,6 +17,13 @@ record: `output`, `scope` and the result (`comment_id`, `main_story_revisions`, 
 `render --json` give `file`, `format`, `dpi` (raster) and `outputs` (`path`, `bytes`, the one-based `pages`).
 `oxoffice limitations --json` prints `{"schema": 1, "limitations": [...]}`.
 
+**Passwords.** A password-protected file is opened by every command that reads one when `OXOFFICE_PASSWORD` is set
+(without it: an error naming the variable; a wrong one: `invalid password`). `--encrypt` (a global flag, before or after
+the command) protects the document the command writes, with the password in `OXOFFICE_NEW_PASSWORD`, else
+`OXOFFICE_PASSWORD`; a PDF, image or text output refuses it. There is no password argument, so it never reaches the
+shell history: the user gives it, set it in the environment of that one command
+(`OXOFFICE_PASSWORD=... oxoffice docx replace F -p A -v B --encrypt -o OUT`).
+
 ## Reading
 
 | Command | Output |
@@ -61,7 +68,7 @@ placeholder as a regular expression and `$1` in the value as its first group.
 ```bash
 oxoffice docx fields update F -o OUT [--now 2026-10-10T09:00:00] [--json]
 oxoffice docx fill F --tag client=Acme --tag due=2026-10-31 -o OUT [--json]
-oxoffice docx fill F --values values.json -o OUT [--json]
+oxoffice docx fill F --values values.json [--date-names-fallback LANG] -o OUT [--json]
 oxoffice docx meta get [--json] F
 oxoffice docx meta set F [--title T] [--author A] [--subject S] [--keywords K] [--description D] [--category C] [--custom NAME=TYPE:VALUE] [--remove-custom NAME] -o OUT [--json]
 oxoffice docx images extract F DIR [--json]
@@ -74,7 +81,7 @@ legacy form field names (`{"client": "Acme", "Status": "Final", "Signer": "Jane 
 control takes a string (`"true"` ticks a check box), a legacy text field a string, a legacy check box `true` /
 `false`, a legacy drop-down the index of its entry; `--json` lists each key's `target_kind` and `count`. A key that
 names no field or several, or a value of the wrong kind, exits 1 and writes nothing; a control takes its value as Word
-does: the placeholder flag goes, a date control takes `2026-10-31`, or `2026-10-31T14:30` when its format shows a time, gets `w:fullDate` and shows the date in its own format and language (limitation id docx-date-control-names), a drop-down takes one of its items (value or display
+does: the placeholder flag goes, a date control takes `2026-10-31`, or `2026-10-31T14:30` when its format shows a time, gets `w:fullDate` and shows the date in its own format and language (names exist for en, fr, de, es, it, pt and nl; a control in another language whose format shows names is refused with "unsupported date format", unless `--date-names-fallback LANG` names one of those languages whose names it takes: short names need `en`, AM/PM `en-US`, and a control in a shipped language keeps its own; limitation id docx-date-control-names), a drop-down takes one of its items (value or display
 text). `meta set` writes the core properties it is given and custom
 properties (`--custom` repeatable, `TYPE` one of `str`, `int`, `float`, `bool`, `filetime`
 (`2026-10-31T00:00:00Z`), `empty`: `Client=str:Acme`, `Count=int:4`); `meta get --json` prints them all
@@ -232,7 +239,7 @@ oxoffice docx convert notes.md|page.html [--to docx] [--template brand.dotx] -o 
 oxoffice docx render F -o NEW_DIR [--dpi 150] [--pages 1,3-5 | --page 0] [--format png|jpeg|tiff] [--quality 90] [--transparent] [--revision-view tracked] [--revision-style legal] [--font-dir DIR] [--force]
 oxoffice docx layout --json F [--font-dir DIR]
 ```
-`--fillable-forms` (Python `to_pdf(fillable_forms=True)`, PDF and the accepted view only) turns content controls and legacy form fields into PDF form fields with their values: in the body, tables, notes, headers and footers (one field, a widget on each page), floating text boxes, and empty controls too; a control left static says why on stderr (Python: `to_pdf_with_diagnostics`), and so does a field whose text the typing font (Liberation Sans) cannot type (Chinese, Arabic...).
+`--fillable-forms` (Python `to_pdf(fillable_forms=True)`, PDF and the accepted view only) turns content controls and legacy form fields into PDF form fields with their values: in the body, tables, notes, headers and footers (one field, a widget on each page), text boxes (floating or inline, nested, with vertical text, holding a table) and empty controls too; a control left static says why on stderr (Python: `to_pdf_with_diagnostics`): stacked upright text, a box turned by other than a right angle, a signature control of a repeating header or footer (limitation id docx-pdf-forms-outside-body); so does a field whose text the typing font (Liberation Sans) cannot type (Chinese, Arabic...). Text in a box with vertical text (`vert`, `vert270`) is drawn turned about the box, as Word does.
 Images from `convert`: one page goes to `OUT.png`, several to `OUT_001.png`, `OUT_002.png`... (tiff: one
 multi-page file). `render` writes `NEW_DIR/<name>_page<N>.png` with N one-based; `--pages` is one-based,
 `--page` zero-based. `--font-dir DIR` (`convert` to PDF or images, `render`, `layout`) puts the fonts of a folder (`.ttf`, `.otf`, `.ttc`) before every other font, an embedded face included (a file also counts as the family its file name gives, `Aileron.ttf`), a variable font drawn at the weight a run asks for (a bold run without a bold face gets a synthetic bold); a missing folder is an error, and Markdown and HTML refuse the flag. Without it, oxoffice uses its bundled

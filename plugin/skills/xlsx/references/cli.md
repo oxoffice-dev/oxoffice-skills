@@ -35,8 +35,14 @@ then shows an error).
 | `oxoffice xlsx names [--json] F`, `tables [--json] F` | defined names with their scope and formula; tables with sheet, range and columns |
 | `oxoffice xlsx diff [--sheet S]... [--align auto\|none] [--json] [--exit-code] OLD NEW` | what changed: sheets (added, removed, renamed, moved, state), cells (added, removed, value, formula; `recalculated` when only a producer's cached value differs), comments (added, removed, text, replies, resolved), merged ranges, inserted and deleted rows (aligned, so the cells below are not all changes). Exit 0; with `--exit-code` 1 when they differ; 2 on an error. At most 100,000 changes are listed, the summary counts all |
 
-A file that is not a workbook is refused with its way out (`.xls`, `.xlsb`, `.ods`, a Word or PowerPoint file, a
-password-protected workbook: open that one from Python with `Workbook.open_encrypted`).
+A file that is not a workbook is refused with its way out (`.xls`, `.xlsb`, `.ods`, a Word or PowerPoint file).
+
+**Passwords.** A password-protected workbook is opened by every command that reads one when `OXOFFICE_PASSWORD` is
+set (without it: an error naming the variable; a wrong one: `invalid password`; Python: `Workbook.open_encrypted`).
+`--encrypt` (a global flag, before or after the command) protects the workbook the command writes, with the password
+in `OXOFFICE_NEW_PASSWORD`, else `OXOFFICE_PASSWORD`; a CSV, PDF or image output refuses it. There is no password
+argument, so it never reaches the shell history: the user gives it, set it in the environment of that one command
+(`OXOFFICE_PASSWORD=... oxoffice xlsx set F A1 5 --encrypt -o OUT`).
 
 ## Writing
 
@@ -53,10 +59,11 @@ extension makes a template or a macro-enabled workbook.
 `set` writes one cell. `VALUE` is read as a CSV field: a number (no leading zero, at most 15 significant digits),
 `TRUE` / `FALSE`, a date `YYYY-MM-DD` with a time or not, an empty text clears the cell, any other text as it is;
 `--text` keeps it text whatever it looks like (`007`); `--formula` makes it a formula as Excel displays it (an
-`=` is accepted), `--stored` as the file stores it. `--spill` writes a dynamic array formula over its result's range when the formula or
-what it reads gives the size (`SORT(A2:A10)`, `UNIQUE(A2:A10)`), else from its cell alone (Excel spills it, Google
-Sheets shows its first value); `--spill-range J2:J5` names the range from the cell, other cells empty, which
-Google Sheets spills too. A value that starts with `-` and is not a number goes last, after `--`
+`=` is accepted), `--stored` as the file stores it. `--spill` writes a dynamic array formula over the range its calculated result fills
+(`SEQUENCE(B1)`, `TEXTSPLIT(A1,",")`, `MAP(A2:A9,LAMBDA(x,x*2))`, `GROUPBY(...)`: Google Sheets spills them too). A formula that is not calculated
+(`--no-calc`, a function or argument outside the supported ones) takes the range its text gives (`SORT(A2:A10)`, `UNIQUE(A2:A10)`),
+else it is stored on its cell alone (Excel spills it, Google Sheets shows its first value); `--spill-range J2:J5` names
+the range from the cell, other cells empty, which Google Sheets spills too. A value that starts with `-` and is not a number goes last, after `--`
 (`set F A1 --formula -o OUT -- -A1*2`). A formula Excel would repair (`=1+`, a `;` separator) is refused with the
 reason; the check is syntax and argument counts, not function or sheet names (`SUM(Nope!B2)` is written and reads `#REF!`), and a
 sheet name with a space is quoted: `'Q1 notes'!B2`.
@@ -122,15 +129,18 @@ the volatile ones: `TODAY`, `NOW`, `RAND`) and prints how many were checked, dif
 with its reason and the circular references; with `-o` it writes the computed values. A number is the same when the computed one, rounded to the digits the cache is written with (10 at least), is the
 cache (`1.666666667` for 5/3 is no difference, `--exit-code` stays 0). `--now 2026-11-28T10:00:00` sets the clock. `--json`: `checked`, `computed`, `differences`, `skipped`, `cycles`.
 
-The 98 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
+The 110 supported functions: **math** `ABS CEILING FLOOR INT MOD POWER PRODUCT RAND ROUND ROUNDDOWN ROUNDUP SQRT
 TRUNC`; **aggregates** `SUM SUMIF SUMIFS SUMPRODUCT SUBTOTAL AVERAGE AVERAGEIF COUNT COUNTA COUNTBLANK COUNTIF
 COUNTIFS MAX MAXIFS MIN MINIFS MEDIAN`; **logic** `IF IFS IFERROR IFNA AND OR NOT SWITCH TRUE FALSE`; **text** `CONCAT CONCATENATE TEXTJOIN
 LEFT RIGHT MID LEN LOWER UPPER TRIM SUBSTITUTE FIND SEARCH TEXT VALUE`; **lookup** `VLOOKUP HLOOKUP XLOOKUP INDEX
 MATCH CHOOSE ROW COLUMN OFFSET INDIRECT`; **dates** `DATE DAY MONTH YEAR TODAY NOW EDATE EOMONTH WEEKDAY WORKDAY WORKDAY.INTL NETWORKDAYS NETWORKDAYS.INTL`;
 **information** `ISBLANK ISERROR ISERR ISNA ISNUMBER ISTEXT ISNONTEXT ISLOGICAL ISREF ISFORMULA FORMULATEXT N NA`; **dynamic arrays** `SORT SORTBY FILTER UNIQUE
-SEQUENCE TRANSPOSE LET`. Any other (`STDEV`, `RANK`, `LARGE`, financial and engineering functions, `LAMBDA`,
-`XMATCH`, `DATEDIF`, `TEXTSPLIT`, `GROUPBY`) is skipped: it keeps its old value, and so does every
-formula that reads it.
+SEQUENCE TRANSPOSE LET EXPAND TEXTSPLIT LAMBDA ISOMITTED MAP BYROW BYCOL REDUCE SCAN MAKEARRAY GROUPBY PIVOTBY`.
+Any other (`STDEV`, `RANK`, `LARGE`, financial and engineering functions, `XMATCH`, `DATEDIF`, `RANDARRAY`, `VSTACK`) is skipped:
+it keeps its old value, and so does every formula that reads it. So is an argument not supported: `EXPAND` with a size
+read from a blank cell, `GROUPBY` and `PIVOTBY` with subtotals, generated field headers, an array of functions,
+`field_relationship` 1, `relative_to`, `PIVOTBY` with its headers shown or with several value columns or column
+fields, a function outside the supported ones inside a `LAMBDA`, a formula whose result is a lambda.
 
 ## Sheets, rows, columns
 
@@ -192,10 +202,10 @@ caches every value is drawn with them, volatile ones included (`calc` gives curr
 one it holds or the one Excel makes up; rows without a height are fitted, also under a custom default height (Google Sheets
 writes one); notes print after the sheet's pages when its page setup says `cell_comments` `atEnd` (read only), and
 `asDisplayed` draws none and says how many; a colour emoji is a missing glyph, named in a diagnostic, and the PDF is still
-written. Diagnostics (an approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
+written. Right-to-left text of a cell is shaped (joined letters, visual order) and a sheet set right to left is mirrored, column A on the right. Diagnostics (an approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
 
 ## Known limits
 
 `oxoffice limitations xlsx` lists them with their workarounds (`oxoffice limitations --json`: the same as data, under
-`.limitations`). Today: a spilling formula written without its range shows one value in Google Sheets when its size
-is not obvious from the formula (give the range), and the render does not shape right-to-left text of a cell.
+`.limitations`). Today: a spilling formula that is not calculated and whose text gives no size shows one value in
+Google Sheets (give the range).

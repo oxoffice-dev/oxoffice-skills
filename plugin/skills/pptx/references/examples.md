@@ -357,6 +357,26 @@ ox pptx convert deck.pptx --to html -o deck.html                      # pictures
 
 `prs.to_markdown(include_notes=True, skip_hidden=True)` and `prs.to_html()` return the same text from Python.
 
+## A password-protected deck
+
+The password comes from the user, in the environment of the command: never an argument (it would stay in the shell
+history), never written into a file that is kept. `--encrypt` protects the file the command writes, with
+`OXOFFICE_NEW_PASSWORD` when it is set, else `OXOFFICE_PASSWORD`.
+
+```bash
+OXOFFICE_PASSWORD="correct horse" ox pptx replace deck.pptx -p "2 April 2025" -v "9 April 2025" --expect 1 --encrypt -o locked.pptx
+OXOFFICE_PASSWORD="correct horse" ox pptx text locked.pptx
+OXOFFICE_PASSWORD="correct horse" OXOFFICE_NEW_PASSWORD="battery staple" ox pptx replace locked.pptx -p "9 April 2025" -v "16 April 2025" --expect 1 --encrypt -o relocked.pptx
+```
+
+```python
+import oxoffice.pptx
+prs = oxoffice.pptx.Presentation.open_encrypted("locked.pptx", "correct horse")
+prs.replace_all([("9 April 2025", "23 April 2025", 1)])
+prs.save_encrypted("locked-py.pptx", "correct horse")           # `save` writes a plain file; the source is refused
+data = prs.to_encrypted_bytes("correct horse")                  # or the bytes; `Presentation.from_encrypted_bytes(data, pw)` reads them
+```
+
 ## Embed a font
 
 First check that the font's licence allows embedding (SKILL.md, rule 7); here Aileron, CC0-1.0. Embed as the

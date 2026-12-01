@@ -27,6 +27,7 @@ DOCS = sorted(SKILLS.glob("*/SKILL.md")) + sorted(SKILLS.glob("*/references/*.md
 FOREIGN = {"Presentation", "Document", "fromstring", "tostring", "xpath", "related_part", "ZipFile", "unpack", "Path"}
 # worksheet functions the xlsx skill writes in formulas
 FOREIGN |= {"IF", "SUM", "SORT", "XLOOKUP", "VLOOKUP", "DATE", "LET", "LAMBDA", "UNIQUE", "STDEV", "SUMIF", "SUBTOTAL"}
+FOREIGN |= {"SEQUENCE", "EXPAND", "TEXTSPLIT", "MAP", "BYROW", "BYCOL", "REDUCE", "SCAN", "MAKEARRAY", "GROUPBY", "PIVOTBY", "ISOMITTED", "VSTACK"}
 stats = {"spans": 0, "calls": 0, "keywords": 0, "cli_spans": 0, "flags": 0}
 
 

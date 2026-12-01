@@ -640,10 +640,40 @@ print(doc.chart_legend(chart))
 doc.save("chart.docx")
 for c in oxoffice.docx.Document.open("chart.docx").charts:       # read back: type, categories, series
     print(c.chart_type, c.categories, [(s.name, s.values) for s in c.series])
+
+# a later year: replace the data of the chart that is there, its formatting and legend stay
+later = oxoffice.docx.CategoryChartData()
+later.categories = ["2024", "2025", "2026", "2027"]
+later.add_series("Inspections", (12, 15, 9, 11))
+print(doc.chart_data(chart).categories)                        # the data now in the chart
+doc.replace_chart_data(chart, later)
+doc.save("chart-updated.docx")
 ```
 
-`add_chart` returns the paragraph that holds the chart, the handle `chart_legend` and `set_chart_legend`
-take. `doc.charts` reads every chart of a document back, in body order.
+`add_chart` returns the paragraph that holds the chart, the handle `chart_legend`, `set_chart_legend`,
+`chart_data` and `replace_chart_data` take. `doc.charts` reads every chart of a document back, in body order.
+`replace_chart_data` changes the chart's cache and its embedded workbook together and keeps its kind and the
+series formatting; a chart linked to a workbook outside the file raises.
+
+## A password-protected file
+
+The password comes from the user, in the environment of the command: never an argument (it would stay in the shell
+history), never written into a file that is kept. `--encrypt` protects the file the command writes, with
+`OXOFFICE_NEW_PASSWORD` when it is set, else `OXOFFICE_PASSWORD`.
+
+```bash
+OXOFFICE_PASSWORD="correct horse" ox docx replace report.docx -p "Issue B" -v "Issue C" --expect 2 --encrypt -o locked.docx
+OXOFFICE_PASSWORD="correct horse" ox docx count locked.docx "Issue C"
+OXOFFICE_PASSWORD="correct horse" OXOFFICE_NEW_PASSWORD="battery staple" ox docx replace locked.docx -p "Issue C" -v "Issue D" --expect 2 --encrypt -o relocked.docx
+```
+
+```python
+import oxoffice.docx
+doc = oxoffice.docx.Document.open_encrypted("locked.docx", "correct horse")
+doc.replace_all([("Issue C", "Issue E", 2)])
+doc.save_encrypted("locked-py.docx", "correct horse")           # `save` writes a plain file; the source is refused
+data = doc.to_encrypted_bytes("correct horse")                  # or the bytes; `Document.from_encrypted_bytes(data, pw)` reads them
+```
 
 ## Embed a font
 
