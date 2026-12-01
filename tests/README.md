@@ -8,7 +8,7 @@ every pull request and every night:
 | File | What |
 | --- | --- |
 | `check_install.py` | runs every way of installing oxoffice that `references/install.md` documents, as written (Git Bash substitutions on Windows), and checks `ox --version` and `oxpy` give the floor or a later version; Linux, macOS, Windows (conda only where the runner has it, with a warning elsewhere) |
-| `make_fixtures.py` | writes the inputs of the examples: `report.docx`, `deck.pptx`, `budget.xlsx`, `ledger.xlsx` (the budget on one sheet, with a validation, a conditional format and row heights: the recipes' workbook), `Aileron-Regular.ttf`, `photo.png` |
+| `make_fixtures.py` | writes the inputs of the examples: `report.docx`, `deck.pptx`, `budget.xlsx`, `ledger.xlsx` (the budget on one sheet, with a validation, a conditional format, a running balance and row heights: the recipes' workbook), `Aileron-Regular.ttf`, `photo.png` |
 | `fixtures/make_fixture_{docx,pptx,xlsx}.py` | the synthetic report, deck and budget workbook, the first two with the traits of files saved by Word and Google Docs, the last as XlsxWriter writes it |
 | `run_examples.py` | runs every python and bash block of each skill's `references/examples.md`, in order, or `--jobs N` at a time, then, in a second folder (`<work>/<skill>-skill`), in order, the blocks of the `## Core calls` and `## Recipes` sections of `SKILL.md` and of `references/recipes.md` (a recipe may replace its input) |
 | `check_outputs.py` | checks the files the examples and the recipes wrote |

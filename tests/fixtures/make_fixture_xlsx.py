@@ -6,7 +6,8 @@ Usage: make_fixture_xlsx.py [--ledger] [OUT]      (default budget.xlsx; needs Xl
 
 With --ledger (ledger.xlsx, the workbook the recipes of SKILL.md work on): the same lines on a sheet named Ledger
 and nothing else, plus what a lived-in sheet carries: a list validation on the Status column (H4:H11), a
-conditional format on the Total column (E4:E11) and a row height of 18 points for the lines.
+conditional format on the Total column (E4:E11), a running balance in column I (I4 is =E4, I5 is =I4+E5...) and a
+row height of 18 points for the lines.
 
 XlsxWriter asks Excel to recalculate on open (`fullCalcOnLoad`); Excel does not once it has saved the workbook, so the
 flag is stripped: the workbook starts with fresh cached values, `recalculation_needed` false and no formula `stale`,
@@ -73,6 +74,12 @@ ws.set_column("E:F", 14)
 ws.freeze_panes(3, 0)
 
 if LEDGER:
+    # a running balance (column I): the first line reads its Total, each next line adds its own to the line above
+    ws.write(2, 8, "Balance", head)
+    running = 0
+    for k, line in enumerate(LINES):
+        running += line[2] * line[3]
+        ws.write_formula(3 + k, 8, f"E{4 + k}" if k == 0 else f"I{3 + k}+E{4 + k}", money, running)
     for r in range(3, 11):
         ws.set_row(r, 18)
     ws.data_validation("H4:H11", {"validate": "list", "source": ["Done", "Open", "Planned"]})

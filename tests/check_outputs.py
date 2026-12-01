@@ -376,10 +376,13 @@ assert core.cell("E14").formula == "SUM(E4:E10)" and core.cell("E14").value == 5
 assert core.cell("A6").value == "Survey of the river bank" and core.cell("E6").formula == "C6*D6"          # copy_rows: a copy with its formula moved
 row = open_ledger("ledger-row.xlsx")
 assert row.values("A11:H12")[1][:4] == ["Bridge lighting", "Build", 2.0, 1200.0] and row.cell("E12").formula == "C12*D12" and row.cell("E12").value == 2400.0
-assert row.cell("G12").value == "044" and row.cell("F12").text == "2026-07-03" and row.cell("A11").value == "Site cleanup"      # the copy above it stays
+assert row.cell("G12").value == "044" and row.cell("F12").text == "2026-07-03" and row.cell("A11").value == "Site cleanup"      # the last line stays
 assert row.cell("E12").style.number_format == row.cell("E11").style.number_format == "#,##0.00"      # the formats of the row copied
 assert [(v.range, v.type) for v in row.validations] == [("H4:H12", "list")]                         # the rules cover the copy
-assert [c.range for c in row.conditional_formats] == ["E4:E12"] and row.cell("E13").formula == "SUM(E4:E12)"   # and the sum grew
+assert [c.range for c in row.conditional_formats] == ["E4:E12"]
+assert [row.cell(f"I{k}").formula for k in (4, 5, 11, 12)] == ["E4", "I4+E5", "I10+E11", "I11+E12"]  # the running balance follows, below
+assert row.cell("I12").value == row.cell("I11").value + 2400.0 == 64047.0
+assert (row.cell("C13").formula, row.cell("E13").formula, row.cell("E13").value) == ("SUM(C4:C12)", "SUM(E4:E12)", 64047.0)   # the totals widened
 assert {rd.row for rd in row.row_dimensions} == set(range(3, 12))                                     # 0-based rows 4-12 keep 18 points
 block = open_ledger("ledger-block.xlsx")
 assert [v.range for v in block.validations] == ["H4:H11 H16:H23"] and [c.range for c in block.conditional_formats] == ["E4:E11 E16:E23"]

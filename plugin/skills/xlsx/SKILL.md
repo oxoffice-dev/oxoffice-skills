@@ -93,21 +93,23 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 ## Recipes
 
 Run by CI on `ledger.xlsx`, standing for the user's workbook (sheet `Ledger`: lines in rows 4-11, a Total row 12, a
-list validation on H4:H11, a conditional format on E4:E11).
+list validation on H4:H11, a conditional format on E4:E11, a running balance in column I).
 
-**Append a row like the last one.** `copy_rows` inserts a copy of rows with their formats, heights and formulas
-(relative references shift) and covers it with the rows' validations and conditional formats. Copying the last line
-above itself puts the copy inside every range that ends there, so the sums grow too: write the new values over the
-lower one. CLI: `ox xlsx copy-rows F 11 --to 11 -o OUT`.
+**Append a row like the last one.** `copy_rows` inserts a copy of rows below them with their formats, heights and
+formulas (relative references shift: `I12 = I11+E12`) and extends the validations and conditional formats that cover
+them. A sum that ended on row 11 is not widened: write it again. Never copy a row above itself (`to` equal to its
+row): the references to the rows above shift and a running balance breaks. CLI: `ox xlsx copy-rows F 11 --to 12 -o OUT`.
 
 ```python
 import datetime
 from oxoffice.xlsx import Workbook
 wb = Workbook("ledger.xlsx")
 ws = wb.sheet("Ledger")
-ws.copy_rows("11", to="11")                            # rows 11 and 12 alike; the Total row is 13, SUM(E4:E12)
-ws.write("A12", [["Bridge lighting", "Build", 2, 1200]])           # E12 keeps its formula C12*D12
+ws.copy_rows("11", to="12")                            # a copy of the last line; the Total row moves to 13
+ws.write("A12", [["Bridge lighting", "Build", 2, 1200]])           # E12 and I12 keep their formulas
 ws.write("F12", [[datetime.date(2026, 7, 3), "044", "Planned"]])
+ws.set_formula("C13", "SUM(C4:C12)")                   # the totals that ended on row 11
+ws.set_formula("E13", "SUM(E4:E12)")
 wb.save("ledger-row.xlsx")
 ```
 

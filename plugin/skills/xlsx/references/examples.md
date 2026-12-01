@@ -549,10 +549,10 @@ except XlsxError as error:
 ## Copy rows, tile a style, read styles compactly (0.14.0)
 
 `ledger.xlsx` is the budget on one sheet, `Ledger`, with a list validation on H4:H11, a conditional format on E4:E11 and
-rows 4 to 11 at 18 points.
+rows 4 to 11 at 18 points, and a running balance in column I.
 
 ```bash
-ox xlsx copy-rows ledger.xlsx 11 --to 11 --sheet Ledger -o copy-cli.xlsx              # a copy of row 11, inserted before it
+ox xlsx copy-rows ledger.xlsx 11 --to 12 --sheet Ledger -o copy-cli.xlsx              # a copy of row 11, inserted below it
 ox xlsx copy-rows ledger.xlsx 3:12 --to 15 --formats-only --sheet Ledger -o formats-cli.xlsx
 cat > copy.json <<'JSON'
 [{"sheet": "Ledger", "copy_rows": "4:5", "to": "6"},
@@ -586,7 +586,8 @@ check = Workbook("copied.xlsx").sheet("Ledger")
 rule = [c for c in check.conditional_formats if c.rule == "expression"][-1]
 assert rule.stop_if_true and rule.style["border_bottom"] == "thin"                           # the border reads back too
 copy = Workbook("copy-cli.xlsx").sheet("Ledger")
-assert copy.cell("A11").value == copy.cell("A12").value == "Site cleanup" and copy.cell("E13").formula == "SUM(E4:E12)"
+assert copy.cell("A11").value == copy.cell("A12").value == "Site cleanup" and copy.cell("I12").formula == "I11+E12"
+assert copy.cell("E13").formula == "SUM(E4:E11)"        # the copy is below the last line: the sum is not widened
 formats = Workbook("formats-cli.xlsx").sheet("Ledger")
 assert formats.cell("A15").value is None and formats.cell("A15").style.font.bold and formats.cell("E15").formula is None   # formats only: rows 15-24 are empty
 assert Workbook("copy-map.xlsx").sheet("Ledger").cell("A6").value == "Survey of the river bank"
