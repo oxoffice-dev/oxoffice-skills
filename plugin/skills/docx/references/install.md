@@ -9,6 +9,15 @@ functions behave the same in bash and zsh, and a path with spaces stays one word
 its whole path, so it does not depend on a variable set beside it, and `oxpy` sets `PYTHONUTF8=1` so that files and
 pipes are read and written in UTF-8 on Windows too.
 
+When the home directory is full or read-only ("No space left on device", "Read-only file system" from `uvx`,
+`uv run`, `pip` or `python3 -m venv`), point uv's and the venv's folders to `/tmp` first, in the same shell command
+as the functions below (shell state is lost between calls):
+
+```bash
+export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python XDG_DATA_HOME=/tmp/xdg-data
+export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment of way 3, and the conda one of way 4
+```
+
 1. **Already installed**, only when `oxoffice --version` and `oxoffice.__version__` both say 0.13.0 or later
    (never upgrade or downgrade the user's install):
 

@@ -368,4 +368,37 @@ for name, password, cell in (("locked.xlsx", "correct horse", "D5"), ("relocked.
         raise AssertionError(f"{name} opened with a wrong password")
     except oxoffice.xlsx.XlsxError:
         pass
+# the core calls of the xlsx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+r = WORK / "xlsx-skill"
+open_ledger = lambda name: oxoffice.xlsx.Workbook(r / name).sheet("Ledger")
+core = oxoffice.xlsx.Workbook(r / "core.xlsx").sheet("Budget")
+assert core.cell("E13").formula == "SUM(E4:E9)" and core.cell("E13").value == 43621.0 and core.cell("A5").value == "Deck design"   # rows 5-6 gone, the sum follows
+row = open_ledger("ledger-row.xlsx")
+assert row.values("A12:H12")[0][:3] == ["Bridge lighting", "Build", 2.0] and row.cell("E12").value == 2400.0
+assert row.cell("E12").style.number_format == row.cell("E11").style.number_format == "#,##0.00"      # the formats of the row above
+assert [(v.range, v.type) for v in row.validations] == [("H4:H12", "list")]                         # widened with the row
+assert [c.range for c in row.conditional_formats] == ["E4:E12"] and row.cell("E13").formula == "SUM(E4:E12)"
+assert {rd.row for rd in row.row_dimensions} == set(range(3, 12))                                     # 0-based rows 4-12 keep 18 points
+block = open_ledger("ledger-block.xlsx")
+assert [v.range for v in block.validations] == ["H4:H11", "H16:H23"] and [c.range for c in block.conditional_formats] == ["E4:E11", "E16:E23"]
+assert block.cell("E16").formula == "C16*D16" and block.cell("E24").formula == "SUM(E16:E23)" and block.cell("G16").value == "007"
+assert block.cell("A15").style.fill.foreground.rgb == "D9E1F2" and block.cell("F16").text == "2026-02-06"
+assert sorted((rd.row, rd.height) for rd in block.row_dimensions if rd.row > 12) == [(k, 18.0) for k in range(15, 23)]
+assert block.cell("E26").formula == 'SUMIFS(E16:E23,B16:B23,"Build")' and block.cell("E26").value == 13846.0
+log = (r / "_block04.log").read_text()
+assert "A3 General Calibri 11.0 bold D9E1F2 thin general" in log and "A4 General Calibri 11.0 - - none general" in log
+assert open_ledger("ledger.xlsx").cell("C4").value == 3.0 and not (r / "ledger.new.xlsx").exists()   # replaced in place
+assert (r / "look" / "ledger.new_page1.png").read_bytes()[:4] == b"\x89PNG"
+# the core calls of the docx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+q = WORK / "docx-skill"
+body_texts = lambda name: [t.text for t in oxoffice.docx.Document.open(q / name).paragraphs]
+core = oxoffice.docx.Document.open(q / "core.docx")
+assert core.paragraphs[-1].text == "Done." and [c.text for c in core.comments] == ["Which reference?"]
+assert "Issue C, for review" in body_texts("edited.docx") and "Issue B, for review" not in body_texts("edited.docx")
+for name in ("replaced.docx", "replaced-py.docx"):
+    lines = body_texts(name)
+    assert "Issue C, for review" in lines and any("two points lower" in t for t in lines) and not any("three points lower" in t for t in lines), name
+assert (q / "look" / "edited_page1.png").read_bytes()[:4] == b"\x89PNG" and (q / "look-new" / "report.new_page1.png").exists()
+assert not (q / "report.new.docx").exists()                                                   # replaced in place
+assert any("two points lower" in t for t in body_texts("report.docx")) and not any("three points lower" in t for t in body_texts("report.docx"))
 print("every example output as described")

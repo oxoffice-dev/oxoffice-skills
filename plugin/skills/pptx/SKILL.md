@@ -20,18 +20,13 @@ manager. Take the first way that works, keep it. Each defines two shell function
    both print 0.13.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
 2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.13.0' oxoffice "$@"; }`,
    `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.13.0' python "$@"; }`.
-3. **pip in a virtual environment** of its own, made once (`Scripts` for `bin` on Windows):
-
-   ```bash
-   V="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv"
-   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.13.0'; }
-   ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/oxoffice" "$@"; }
-   oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/python" "$@"; }
-   ```
-
-4. **pixi or conda**: `references/install.md`.
-5. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
+3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
+4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `pptx` skill.
+
+Home full or read-only ("No space left on device", "Read-only file system")? Before the functions, in every call:
+`export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python
+XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way).
 
 ```bash
 ox pptx outline deck.pptx

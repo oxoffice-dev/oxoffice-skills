@@ -604,6 +604,49 @@ assert changes and changes.summary.cells > 0 and not diff("budget.xlsx", "budget
 assert "C4" in changes.to_json()
 ```
 
+## The keys of the JSON outputs
+
+What an agent parses: the address of a cell is `ref`, a style is nested, a diff lists cells, rows and sheets.
+
+```bash
+ox xlsx cells budget.xlsx A3:E4 --sheet Budget --json > keys-cells.json
+ox xlsx inspect budget.xlsx --json > keys-inspect.json
+ox xlsx insert-rows budget.xlsx 12 --sheet Budget -o keys-rows.xlsx
+ox xlsx diff budget.xlsx keys-rows.xlsx --json > keys-diff.json
+ox xlsx grid ledger.xlsx --sheet Ledger --json > keys-grid.json
+ox xlsx render ledger.xlsx --sheet Ledger --pages 1 --dpi 40 -o keys-pages --json > keys-render.json
+```
+
+```python
+import json
+load = lambda name: json.load(open(name, encoding="utf-8"))
+cells = load("keys-cells.json")
+assert set(cells) == {"cells", "merged", "name", "range", "schema", "sheet"}
+header, total = cells["cells"][0], cells["cells"][-1]
+assert header["ref"] == "A3" and header["value"] == "Item" and total["ref"] == "E4" and total["formula"] == "C4*D4"
+assert set(header["style"]) == {"alignment", "border", "fill", "font", "number_format", "protection", "style_name"}
+assert header["style"]["font"]["bold"] is True and header["style"]["fill"]["foreground"]["rgb"] == "D9E1F2"
+assert header["style"]["border"]["bottom"]["style"] == "thin" and header["style"]["alignment"]["horizontal"] == "general"
+sheet = load("keys-inspect.json")["sheets"][0]
+assert (sheet["name"], sheet["used_range"], set(sheet["objects"])) == (
+    "Budget", "A1:H12", {"conditional_formats", "hyperlinks", "tables", "validations"})
+diff = load("keys-diff.json")
+assert set(diff) == {"cells", "comments", "merges", "rows", "schema", "sheets", "summary"}
+assert diff["rows"] == [{"count": 1, "first": 12, "kind": "rows_inserted", "sheet": "Budget"}]
+assert diff["cells"] == [] and diff["summary"]["rows"] == 1 and diff["summary"]["truncated"] is False   # the rows below are not changes
+grid = load("keys-grid.json")["sheets"][0]
+assert (grid["name"], grid["rows"][0]["row"], grid["rows"][0]["height"]) == ("Ledger", 4, 18.0)   # rows count from 1 here
+assert load("keys-render.json")["outputs"][0]["path"].endswith("ledger_page1.png")
+from oxoffice.xlsx import Workbook
+ledger = Workbook("ledger.xlsx").sheet("Ledger")
+assert ledger.row_dimensions[0].row == 3 and ledger.cell("A3").style.fill.foreground.rgb == "D9E1F2"   # from 0 in Python
+assert ledger.cell("A4").style.fill.foreground is None                                                # no fill: None
+try:
+    ledger.cell("A3").style["font"]
+except TypeError as error:
+    print("a Style is an object:", error)
+```
+
 ## Render to PDF and PNG
 
 ```bash

@@ -187,9 +187,13 @@ first comment, `remove` a note or a whole thread.
 
 ```bash
 oxoffice xlsx convert F -t pdf [-o OUT.pdf] [--sheet S]... [--date 2026-11-28] [--font-dir D] [--bundled-fonts-only] [--system-fonts]
-oxoffice xlsx convert F -t png [-o OUT.png] [--pages 1,3-5] [--dpi 150] [--transparent]      # also jpeg, tiff
-oxoffice xlsx render F -o DIR [--pages 1,3-5] [--format png] [--dpi 150]                      # one file per page: DIR/NAME_page1.png
+oxoffice xlsx convert F -t png [-o OUT.png] [--sheet S]... [--pages 1,3-5] [--dpi 150] [--transparent]      # also jpeg [--quality 90], tiff
+oxoffice xlsx render F -o DIR [--sheet S]... [--pages 1,3-5] [--format png|jpeg|tiff] [--quality 90] [--dpi 150] [--transparent] [--font-dir D] [--bundled-fonts-only] [--system-fonts] [--date 2026-11-28] [--json]
+                                                                                              # one file per page: DIR/NAME_page1.png
 ```
+
+`--sheet NAME|N` (repeatable) prints only that sheet, on `convert` and `render` alike: without it every visible sheet
+is rendered, one image per page. `--json` lists `outputs` (`path`, `pages`, `bytes`), `format`, `dpi`.
 
 Every visible sheet prints, one after the other, as Excel's own export does: its print area, else its used range, on
 its own paper and margins, at its page setup's scale or fit to pages, with automatic page breaks. A multi-page image writes `OUT_001.png`,
@@ -203,6 +207,47 @@ one it holds or the one Excel makes up; rows without a height are fitted, also u
 writes one); notes print after the sheet's pages when its page setup says `cell_comments` `atEnd` (read only), and
 `asDisplayed` draws none and says how many; a colour emoji is a missing glyph, named in a diagnostic, and the PDF is still
 written. Right-to-left text of a cell is shaped (joined letters, visual order) and a sheet set right to left is mirrored, column A on the right. Diagnostics (an approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
+
+## Output shapes
+
+What an agent parses. Every `--json` carries `"schema": 1`; keys are listed, values are as the name says. Checked
+against the release by `tests/check_outputs.py`.
+
+- `cells --json F RANGE`: `{"name", "sheet" (from 1), "range", "merged": [ranges], "cells": [...]}`. A cell is
+  `{"ref", "type", "value", "text", "formula", "stored_formula", "formula_kind", "array_range", "stale",
+  "number_format", "hyperlink", "style"}`: **the address is `ref`**, not `address`. `style` is
+  `{"font": {"name", "size", "bold", "italic", "strike", "underline", "vertical_align", "color"}, "fill": {"type",
+  "pattern", "foreground", "background"}, "border": {"left", "right", "top", "bottom", "diagonal": {"style",
+  "color"}, "diagonal_up", "diagonal_down"}, "alignment": {"horizontal", "vertical", "wrap_text", "shrink_to_fit",
+  "indent", "text_rotation", "reading_order"}, "number_format", "protection": {"locked", "hidden"}, "style_name"}`;
+  a colour is `{"rgb", "source", "index", "tint"}` or null. In Python the same is `cell.style.font.size`,
+  `.font.bold`, `.fill.foreground.rgb` (`foreground` is `None` without a fill), `.border.bottom.style`,
+  `.alignment.horizontal`, `.number_format`: `Style` is an object, `style["font"]` raises `TypeError`.
+- `text --json F`: `{"sheets": [{"sheet", "name", "kind", "state", "used_range", "merged", "comments", "cells":
+  [{"ref", "text", "type", "value", "formula", "stale"}]}], "date1904", "recalculation_needed"}`.
+- `inspect --json F`: `{"file", "class", "date1904", "active_sheet", "recalculation_needed", "metadata",
+  "app_properties", "custom_properties", "names", "sheets": [{"sheet" (from 1), "name", "kind", "state",
+  "used_range", "used_range_including_styled", "show_gridlines", "tab_color", "page_setup", "objects":
+  {"tables", "validations", "conditional_formats", "hyperlinks"}}]}`. A validation lists `range`, `type`,
+  `operator`, `value`, `value2`, the allow and show flags and the messages; a conditional format `range`, `rule`,
+  `priority`, the rule's parameters and `style` (the parts it sets).
+- `diff --json OLD NEW`: `{"sheets": [{"sheet", "kind", "old", "new"}], "cells": [{"sheet", "ref", "kind", "old",
+  "new", "recalculated", "old_formula", "new_formula"}], "rows": [{"sheet", "kind", "first", "count"}], "comments":
+  [{"sheet", "ref", "kind", "old", "new", "author", "date"}], "merges": [{"sheet", "range", "kind"}], "summary":
+  {"sheets", "cells", "comments", "merges", "rows", "recalculated", "truncated"}}`. A cell `kind` is `value`,
+  `formula`, `added` or `removed`; a row `kind` is `rows_inserted` or `rows_removed` (`first` from 1); a sheet
+  `kind` is `added`, `removed`, `renamed`, `moved` or `state`. Empty lists and a zero summary mean no
+  difference; `--exit-code` gives exit 1 then.
+- `calc --json F`: `{"checked", "computed", "differences": [{"sheet", "cell", "formula", "cached", "computed"}], "skipped": [{"sheet", "cell", "reason"}],
+  "cycles", "output"}`.
+- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "default_row_height", ...},
+  "columns": [{"first", "last" (letters), "width", "stored_width", "hidden", "outline_level", ...}], "rows":
+  [{"row" (from 1), "last", "height", "hidden", "hidden_by", "outline_level", ...}], "panes": {"type", "top_left",
+  "rows", "columns"}}]}`. Only rows that set a height, a state or a level are listed.
+- `comments --json F`: `{"sheets": [{"sheet", "name", "comments": [{"ref", "kind", "author", "date", "text",
+  "resolved", "replies"}]}]}`. `tables --json F`: `{"tables": [{"name", "sheet", "range", "style", "header_row",
+  "totals_row", "columns": [{"name", "formula", "total"}]}]}`. `names --json F`: `{"names": [{"name", "refers_to",
+  "scope", "hidden", "comment"}]}`.
 
 ## Known limits
 

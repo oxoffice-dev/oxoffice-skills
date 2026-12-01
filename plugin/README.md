@@ -77,7 +77,7 @@ Details in [`skills/docx/references/install.md`](skills/docx/references/install.
 | [`skills/docx/`](skills/docx/) | the Word skill: reading, writing, editing, comments, tracked changes, redlines, charts, conversions, password-protected files |
 | [`skills/pptx/`](skills/pptx/) | the PowerPoint skill: reading, building, editing, rendering, merging decks, password-protected files |
 | [`skills/xlsx/`](skills/xlsx/) | the Excel skill: reading and writing cells, formulas (calculated) and styles, sheets, rows and columns, tables, validation, comments, diff, PDF and PNG render, CSV in and out, new workbooks, password-protected files |
-| `skills/*/references/` | the CLI and Python references, the examples, how to run oxoffice |
+| `skills/*/references/` | the CLI and Python references, the table of operations, the recipes, the examples, how to run oxoffice |
 
 ## 🔒 Privacy
 

@@ -24,7 +24,7 @@ SKILLS = Path(sys.argv[1]).resolve()
 OX = shutil.which("oxoffice")
 DOCS = sorted(SKILLS.glob("*/SKILL.md")) + sorted(SKILLS.glob("*/references/*.md"))
 # python-pptx, python-docx, lxml and standard library names the skills cite on purpose
-FOREIGN = {"Presentation", "Document", "fromstring", "tostring", "xpath", "related_part", "ZipFile", "unpack", "Path"}
+FOREIGN = {"Presentation", "Document", "fromstring", "tostring", "xpath", "related_part", "ZipFile", "unpack", "Path", "copy_block"}   # copy_block: the helper that xlsx/references/recipes.md defines
 # worksheet functions the xlsx skill writes in formulas
 FOREIGN |= {"IF", "SUM", "SORT", "XLOOKUP", "VLOOKUP", "DATE", "LET", "LAMBDA", "UNIQUE", "STDEV", "SUMIF", "SUBTOTAL"}
 FOREIGN |= {"SEQUENCE", "EXPAND", "TEXTSPLIT", "MAP", "BYROW", "BYCOL", "REDUCE", "SCAN", "MAKEARRAY", "GROUPBY", "PIVOTBY", "ISOMITTED", "VSTACK"}
