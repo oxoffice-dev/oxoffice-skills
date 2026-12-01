@@ -209,6 +209,44 @@ spilled = Workbook("spilled.xlsx").sheet("Data").cell("D1")
 assert spilled.formula == "SORT(A2:A3)" and spilled.formula_kind == "array" and spilled.array_range == "D1:D2"
 ```
 
+A calculated formula needs no range: the evaluator sizes it from its result, so Google Sheets spills it too.
+`TEXTSPLIT`, `EXPAND`, `MAP`, `BYROW`, `REDUCE`, `SCAN`, `MAKEARRAY`, `GROUPBY` and `PIVOTBY` are calculated.
+
+```bash
+ox xlsx set built.xlsx F1 'TEXTSPLIT("a,b,c",",")' --formula --spill --sheet Data -o split.xlsx
+```
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook("split.xlsx")
+split = wb.sheet("Data").cell("F1")
+assert split.array_range == "F1:H1" and wb.sheet("Data").values("F1:H1") == [["a", "b", "c"]]
+ws = wb.sheet("Data")
+ws.set_formula("F3", "MAKEARRAY(2,2,LAMBDA(r,c,r*c))", spill=True)
+assert ws.cell("F3").array_range == "F3:G4" and ws.values("F3:G4") == [[1.0, 2.0], [2.0, 4.0]]
+wb.save("split-py.xlsx")
+```
+
+## A password-protected workbook
+
+The password comes from the user, in the environment of the command: never an argument (it would stay in the shell
+history), never written into a file that is kept. `--encrypt` protects the file the command writes, with
+`OXOFFICE_NEW_PASSWORD` when it is set, else `OXOFFICE_PASSWORD`.
+
+```bash
+OXOFFICE_PASSWORD="correct horse" ox xlsx set built.xlsx D5 7 --sheet Data --encrypt -o locked.xlsx
+OXOFFICE_PASSWORD="correct horse" ox xlsx csv locked.xlsx --sheet Data
+OXOFFICE_PASSWORD="correct horse" OXOFFICE_NEW_PASSWORD="battery staple" ox xlsx set locked.xlsx D6 8 --sheet Data --encrypt -o relocked.xlsx
+```
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook.open_encrypted("locked.xlsx", "correct horse")
+wb.sheet("Data").set_value("D7", 9)
+wb.save_encrypted("locked-py.xlsx", "correct horse")             # `save` writes a plain file; the source is refused
+data = wb.to_encrypted_bytes("correct horse")                    # or the bytes; `Workbook.from_encrypted_bytes(data, pw)` reads them
+```
+
 ## Values for another reader (LibreOffice, pandas)
 
 ```bash

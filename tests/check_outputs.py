@@ -148,6 +148,18 @@ assert findings[:2] == ["Findings", "Inserted after the heading."]
 with zipfile.ZipFile(d / "chart.docx") as z:
     chart = re.findall(r"<c:v>([^<]*)</c:v>", z.read("word/charts/chart1.xml").decode())
 assert chart == ["Inspections", "2024", "2025", "2026", "12", "15", "9"]
+with zipfile.ZipFile(d / "chart-updated.docx") as z:   # the 0.13.0 section: the data replaced, the workbook with it
+    assert re.findall(r"<c:v>([^<]*)</c:v>", z.read("word/charts/chart1.xml").decode()) == ["Inspections", "2024", "2025", "2026", "2027", "12", "15", "9", "11"]
+    assert any(n.endswith(".xlsx") for n in z.namelist())
+for name, password, text in (("locked.docx", "correct horse", "Issue C"), ("relocked.docx", "battery staple", "Issue D"), ("locked-py.docx", "correct horse", "Issue E")):
+    assert (d / name).read_bytes()[:4] == b"\xd0\xcf\x11\xe0"     # a compound file, not a zip
+    protected = oxoffice.docx.Document.open_encrypted(d / name, password)
+    assert any(text in q.text for q in protected.paragraphs), name
+    try:
+        oxoffice.docx.Document.open_encrypted(d / name, "wrong")
+        raise AssertionError(f"{name} opened with a wrong password")
+    except oxoffice.docx.DocxError:
+        pass
 restarted = oxoffice.docx.Document.open(d / "restarted.docx").paragraphs
 assert [q.text for q in restarted] == ["Scope", "Findings", "Annex A", "Annex B"]
 assert restarted[0].numbering is None and restarted[2].numbering == restarted[3].numbering is not None
@@ -165,6 +177,15 @@ assert [s.shapes.title.text for s in list(merged.slides)[base:]] == ["Appendix A
 chart = next(sh for sh in pptx.Presentation(p / "chart.pptx").slides[base].shapes if sh.has_chart).chart
 assert list(chart.plots[0].categories) == ["Option A", "Option B", "Option C"]
 assert list(chart.plots[0].series[0].values) == [236.0, 230.0, 251.0]
+for name, password, date in (("locked.pptx", "correct horse", "9 April 2025"), ("relocked.pptx", "battery staple", "16 April 2025"), ("locked-py.pptx", "correct horse", "23 April 2025")):   # 0.13.0: protected decks
+    assert (p / name).read_bytes()[:4] == b"\xd0\xcf\x11\xe0"
+    protected = oxoffice.pptx.Presentation.open_encrypted(p / name, password)
+    assert any(date in sh.text_frame.text for s in protected.slides for sh in s.shapes if sh.has_text_frame), name
+    try:
+        oxoffice.pptx.Presentation.open_encrypted(p / name, "wrong")
+        raise AssertionError(f"{name} opened with a wrong password")
+    except oxoffice.pptx.PptxError:
+        pass
 assert "\n# " in (p / "deck.md").read_text() and "<section" in (p / "deck.html").read_text()
 for name in ("embedded.pptx", "embedded-py.pptx"):
     fonts = oxoffice.pptx.Presentation(p / name).embedded_fonts
@@ -335,4 +356,16 @@ assert b"<Company>Acme</Company>" in zipfile.ZipFile(x / "print.xlsx").read("doc
 copy = read("print-py.xlsx")
 assert copy["Budget"].print_area == "'Budget'!$A$1:$H$14,'Budget'!$J$1:$L$14" and copy["Budget"].print_title_cols == "$A:$A"
 assert copy["Budget"].HeaderFooter.differentFirst and copy["Budget"]["B4"].alignment.indent == 2 and copy.active.title == "Q1 notes"
+# the 0.13.0 section: calculated spills, protected workbooks
+split = oxoffice.xlsx.Workbook(x / "split.xlsx").sheet("Data")
+assert split.cell("F1").array_range == "F1:H1" and split.values("F1:H1") == [["a", "b", "c"]]
+assert oxoffice.xlsx.Workbook(x / "split-py.xlsx").sheet("Data").values("F3:G4") == [[1.0, 2.0], [2.0, 4.0]]
+for name, password, cell in (("locked.xlsx", "correct horse", "D5"), ("relocked.xlsx", "battery staple", "D6"), ("locked-py.xlsx", "correct horse", "D7")):
+    assert (x / name).read_bytes()[:4] == b"\xd0\xcf\x11\xe0"
+    assert oxoffice.xlsx.Workbook.open_encrypted(x / name, password).sheet("Data").cell(cell).value in (7.0, 8.0, 9.0), name
+    try:
+        oxoffice.xlsx.Workbook.open_encrypted(x / name, "wrong")
+        raise AssertionError(f"{name} opened with a wrong password")
+    except oxoffice.xlsx.XlsxError:
+        pass
 print("every example output as described")

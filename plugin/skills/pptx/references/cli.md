@@ -11,6 +11,13 @@ numbers on the command line are one-based.
 | `replace`, `comment add/reply/resolve/remove`, `slide add/duplicate/remove/move/hide/show/import`, `notes set`, `meta set`, `font embed/remove/settings`, `sign` (`-o` required) | refused, exit 1, "output already exists", the input included |
 | `render` (into `-o DIR`), `convert`, `thumbnail`, `footer` | refused the same way; `--force` replaces an existing output, never the input. Render into a new, empty folder each time |
 
+**Passwords.** A password-protected deck is opened by every command that reads one when `OXOFFICE_PASSWORD` is set
+(without it: an error naming the variable; a wrong one: `invalid password`). `--encrypt` (a global flag, before or
+after the command) protects the deck the command writes, with the password in `OXOFFICE_NEW_PASSWORD`, else
+`OXOFFICE_PASSWORD`; a PDF, image or text output refuses it. There is no password argument, so it never reaches the
+shell history: the user gives it, set it in the environment of that one command
+(`OXOFFICE_PASSWORD=... oxoffice pptx replace F -p A -v B --encrypt -o OUT`).
+
 ## Reading
 
 | Command | Output |
