@@ -1,6 +1,6 @@
 # Running oxoffice
 
-oxoffice is a prerequisite of the skills, 0.13.0 or later (they are written and checked with 0.13.0). They use the
+oxoffice is a prerequisite of the skills, 0.14.0 or later (they are written and checked with 0.14.0). They use the
 one installed, else get it through a package manager. Every channel carries the same build and the `oxoffice`
 command; the Python channels also carry the `oxoffice` package (`oxoffice.docx`, `oxoffice.pptx`, `oxoffice.xlsx`). SKILL.md's Setup
 tries them in the order below and stops at the first that works. Each way defines two shell functions, `ox` (the
@@ -18,7 +18,7 @@ export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DI
 export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment of way 3, and the conda one of way 4
 ```
 
-1. **Already installed**, only when `oxoffice --version` and `oxoffice.__version__` both say 0.13.0 or later
+1. **Already installed**, only when `oxoffice --version` and `oxoffice.__version__` both say 0.14.0 or later
    (never upgrade or downgrade the user's install):
 
    ```bash
@@ -29,15 +29,15 @@ export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment o
    `--python '>=3.10'` skips an older Python (uv fetches one if needed):
 
    ```bash
-   ox() { uvx --python '>=3.10' --from 'oxoffice>=0.13.0' oxoffice "$@"; }
-   oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.13.0' python "$@"; }
+   ox() { uvx --python '>=3.10' --from 'oxoffice>=0.14.0' oxoffice "$@"; }
+   oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.14.0' python "$@"; }
    ```
 
 3. **pip in a virtual environment** of its own, outside the user's folder (the Python must be 3.10 or later):
 
    ```bash
    V="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv"
-   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.13.0'; }
+   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.14.0'; }
    ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/oxoffice" "$@"; }
    oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/python" "$@"; }
    ```
@@ -46,8 +46,8 @@ export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment o
    rather than the `oxoffice` launcher, which breaks when the cache path holds a space):
 
    ```bash
-   ox() { pixi exec -c https://prefix.dev/hadim/oxoffice -c conda-forge -s 'oxoffice>=0.13.0' python -m oxoffice "$@"; }
-   oxpy() { PYTHONUTF8=1 pixi exec -c https://prefix.dev/hadim/oxoffice -c conda-forge -s 'oxoffice>=0.13.0' python "$@"; }
+   ox() { pixi exec -c https://prefix.dev/hadim/oxoffice -c conda-forge -s 'oxoffice>=0.14.0' python -m oxoffice "$@"; }
+   oxpy() { PYTHONUTF8=1 pixi exec -c https://prefix.dev/hadim/oxoffice -c conda-forge -s 'oxoffice>=0.14.0' python "$@"; }
    ```
 
    **conda**, in an environment of its own:
@@ -55,7 +55,7 @@ export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment o
    ```bash
    C="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda"
    [ -x "$C/bin/python" ] || conda create -y -q -p "$C" --override-channels \
-       -c https://repo.prefix.dev/hadim/oxoffice -c conda-forge 'oxoffice>=0.13.0'
+       -c https://repo.prefix.dev/hadim/oxoffice -c conda-forge 'oxoffice>=0.14.0'
    ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda/bin/python" -m oxoffice "$@"; }
    oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda/bin/python" "$@"; }
    ```
@@ -76,6 +76,6 @@ sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify <file> --repo oxoffice-dev/oxoffice
 ```
 
-The references cite what 0.13.0 has. A later version keeps it as long as oxoffice's API stays stable, but may
+The references cite what 0.14.0 has. A later version keeps it as long as oxoffice's API stays stable, but may
 differ: when a cited command or name fails, check it with `ox <docx|pptx|xlsx> <command> --help`, a Python name in the
 type stubs, and give `ox --version` with any report of a bug, which may come from that version.

@@ -12,14 +12,14 @@ following, writes names, tables, validation, conditional formats, comments and t
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.13.0 or later: the one installed, else through a package manager; take the first way that works.
+Needs **oxoffice** 0.14.0 or later: the one installed, else through a package manager; take the first way that works.
 Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
 between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.13.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.13.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.13.0' python "$@"; }`.
+   both print 0.14.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.14.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.14.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
@@ -32,12 +32,12 @@ XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for 
 ## Core calls
 
 ```bash
-ox xlsx inspect budget.xlsx                               # sheets, used ranges (--json: sheets[].name, .used_range, .objects)
-ox xlsx cells budget.xlsx A1:C10 --sheet Budget --json    # {"cells": [{ref, value, text, formula, number_format, style, stale}]}: the key is ref
+ox xlsx inspect budget.xlsx                               # sheets, used ranges (--json: sheets[].name, .used_range)
+ox xlsx cells budget.xlsx A1:C10 --sheet Budget --json    # {"cells": [{ref, value, text, formula, style, ...}]}: the key is ref; --compact: one line a cell, style flat
 ox xlsx text --markdown --sheet Budget budget.xlsx        # every value at its address
 ox xlsx set budget.xlsx C4 3 --sheet Budget -o set.xlsx   # many: edit --map edits.json -o OUT
-ox xlsx diff budget.xlsx set.xlsx                         # after every edit (not styles, heights, validations)
-ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: look at it
+ox xlsx diff budget.xlsx set.xlsx                         # after every edit: values, formulas, comments, merges, rows (not styles, heights, validations, conditional formats)
+ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: look at it; --locale fr-FR for a workbook that is not en-US
 ```
 
 ```python
@@ -45,11 +45,12 @@ from oxoffice.xlsx import Formula, Workbook
 wb = Workbook("budget.xlsx"); ws = wb.sheet("Budget")     # a sheet by name; wb.sheets lists them
 c = ws.cell("A3")                                         # c.ref, .value, .text, .formula, .number_format, .style
 c.style.font.size, c.style.font.bold, c.style.fill.foreground.rgb, c.style.border.bottom.style, c.style.alignment.horizontal
-                                                          # Style is an object: never c.style["font"]; fill.foreground is None without a fill
+                                                          # an object: never c.style["font"]; .to_dict(compact=True) a flat dict; fill.foreground is None without a fill
 ws.values("A4:H11"); ws.cells("A4:H11")                   # values; Cell objects
 ws.set_value("C4", 3); ws.write("A14", [["Total", None, None, None, Formula("SUM(E4:E11)")]])
 ws.set_style("A3:H3", bold=True, fill="D9E1F2")           # every keyword: references/operations.md
 ws.insert_rows("12"); ws.delete_rows("5:6")               # every reference follows
+ws.copy_rows("4", to="6")                                 # a copy of rows: formulas, styles, heights, rules (Recipes)
 wb.save("core.xlsx")                                      # never the input (rule 1)
 ```
 
@@ -91,17 +92,66 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 
 ## Recipes
 
-Code in `references/recipes.md`, run by CI on a stand-in for the user's workbook.
+Run by CI on `ledger.xlsx`, standing for the user's workbook (sheet `Ledger`: lines in rows 4-11, a Total row 12, a
+list validation on H4:H11, a conditional format on E4:E11).
 
-- **Append a row like the one above**: `ws.insert_rows("12")` gives it the formats and height of the row above and
-  widens the validations, conditional formats, notes and tables that reach it, not a sum that ended on the old last
-  row: write that again.
-- **Copy a block of rows** with styles, heights, validations and conditional formats: `copy_block(ws, "A3:H12", 15)`,
-  a helper written out there (`copy_style` per cell, `set_row_height`, rules re-added from `ws.validations` and
-  `ws.conditional_formats`); then a `SUMIFS` total.
-- **Read styles compactly**: one line per cell over `ws.cells(range)`, not `cells --json`.
-- **Update the user's own workbook in place**, only when they ask for that file (rule 1): save to `NAME.new.xlsx`,
-  `ox xlsx diff`, `ox xlsx render --sheet S`, look, then `mv`.
+**Append a row like the last one.** `copy_rows` inserts a copy of rows with their formats, heights and formulas
+(relative references shift) and covers it with the rows' validations and conditional formats. Copying the last line
+above itself puts the copy inside every range that ends there, so the sums grow too: write the new values over the
+lower one. CLI: `ox xlsx copy-rows F 11 --to 11 -o OUT`.
+
+```python
+import datetime
+from oxoffice.xlsx import Workbook
+wb = Workbook("ledger.xlsx")
+ws = wb.sheet("Ledger")
+ws.copy_rows("11", to="11")                            # rows 11 and 12 alike; the Total row is 13, SUM(E4:E12)
+ws.write("A12", [["Bridge lighting", "Build", 2, 1200]])           # E12 keeps its formula C12*D12
+ws.write("F12", [[datetime.date(2026, 7, 3), "044", "Planned"]])
+wb.save("ledger-row.xlsx")
+```
+
+**Copy a block of rows**, and total it. Not copied: notes, links, pictures, shapes, charts (a table copies as plain
+cells). `insert=False` writes over the rows from `to`, `contents=False` copies formats only.
+
+```python
+from oxoffice.xlsx import Formula, Workbook
+wb = Workbook("ledger.xlsx")
+ws = wb.sheet("Ledger")
+ws.copy_rows("3:12", to="15")                          # header, lines and Total: values, formulas, styles, heights, rules
+ws.write("A26", [["Build", None, None, None, Formula('SUMIFS(E16:E23,B16:B23,"Build")')]])
+wb.save("ledger-block.xlsx")
+```
+
+**Read styles compactly**: one cell per line, no null keys, `style` flat under the `set_style` keywords. Widths and
+heights: `ox xlsx grid ledger.xlsx --sheet Ledger`.
+
+```bash
+ox xlsx cells ledger.xlsx A3:H4 --sheet Ledger --json --compact
+```
+
+```python
+from oxoffice.xlsx import Workbook
+ws = Workbook("ledger.xlsx").sheet("Ledger")
+for c in ws.cells("A3:H4"):
+    print(c.ref, c.number_format, c.style.to_dict(compact=True))       # {"bold": True, "fill": "D9E1F2", "border": "thin", ...}
+```
+
+**Update the user's own workbook in place**, only when they ask for that file itself: save to a temporary path (the
+input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks).
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook("ledger.xlsx")
+wb.sheet("Ledger").set_value("C4", 3)                  # the edits
+wb.save("ledger.new.xlsx")
+```
+
+```bash
+ox xlsx diff ledger.xlsx ledger.new.xlsx               # exactly what was meant? (not styles, heights, validations, conditional formats)
+ox xlsx render ledger.new.xlsx --sheet Ledger --pages 1 -o look --locale en-GB     # look at the PNG; --locale: the workbook's language
+mv ledger.new.xlsx ledger.xlsx                         # when both are right
+```
 
 ## More
 

@@ -1,6 +1,6 @@
 """Run every block of each skill's references/examples.md in one fresh folder per skill that starts with the files of
-make_fixtures.py, then the blocks of the `## Core calls` section of its SKILL.md and of its references/recipes.md (a skill without
-them has none), in order, in a second fresh folder (WORK/<skill>-skill: a recipe may replace its input file, as the
+make_fixtures.py, then the blocks of the `## Core calls` and `## Recipes` sections of its SKILL.md and of its references/recipes.md
+(a skill without them has none), in order, in a second fresh folder (WORK/<skill>-skill: a recipe may replace its input file, as the
 one that updates a file in place does). Every block is ```python or ```bash, indented or not; any other fence (another
 language, none, or ~~~) fails the run, as does a file with no block. Python blocks run as `oxpy -c BLOCK`, bash blocks with `eval`, both
 under `bash -euo pipefail`, with what the skills' Setup defines: the shell functions `ox` (the oxoffice command) and
@@ -143,11 +143,12 @@ def fenced_blocks(text):
 
 
 def skill_blocks(skill):
-    """The text that runs besides examples.md: the `## Core calls` section of SKILL.md, up to the next `## `
-    heading, then the whole of references/recipes.md when there is one."""
-    core = re.search(r"^## Core calls\n(.*?)(?=^## |\Z)", (skill / "SKILL.md").read_text().replace("\r\n", "\n"), re.S | re.M)
+    """The text that runs besides examples.md: the `## Core calls` and `## Recipes` sections of SKILL.md, each up to
+    the next `## ` heading, then the whole of references/recipes.md when there is one."""
+    text = (skill / "SKILL.md").read_text().replace("\r\n", "\n")
+    sections = [m.group(2) for m in re.finditer(r"^## (Core calls|Recipes)\n(.*?)(?=^## |\Z)", text, re.S | re.M)]
     recipes = skill / "references" / "recipes.md"
-    return (core.group(1) if core else "") + (recipes.read_text().replace("\r\n", "\n") if recipes.exists() else "")
+    return "\n".join(sections) + ("\n" + recipes.read_text().replace("\r\n", "\n") if recipes.exists() else "")
 
 
 def main() -> int:
