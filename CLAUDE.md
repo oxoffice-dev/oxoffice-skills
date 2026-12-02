@@ -11,8 +11,8 @@ Public repository: nothing specific to a company, a project or a person goes in 
   under 16 KiB and its description under 800 characters. It holds what an agent must see before acting: Setup, about
   ten core calls, the damage rules, the recipes (the code inline while it is short, else a line each and the code in
   `references/recipes.md`). Details go to `references/`: `operations.md` (the
-  table of tasks), `cli.md` (with "Output shapes"), `python-api.md`, `recipes.md` (docx), `examples.md`, `install.md`, and
-  `interop.md` for docx.
+  table of tasks), `cli.md` (with "Output shapes"), `python-api.md`, `recipes.md`, `examples.md`, `install.md`, and
+  `interop.md` for docx and pptx.
 - `plugin/skills/<name>/references/examples.md` and `recipes.md`, and the `## Core calls` and `## Recipes` of `SKILL.md`: the code
   that this repository's CI runs (below).
 - `tests/`: the checks of the examples and of the install ways (`tests/README.md`), run by `.github/workflows/ci.yml`.
