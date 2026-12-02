@@ -2,7 +2,12 @@
 a workbook arrives from Excel or a script: formulas with their cached values, dates, a text code with a leading zero,
 notes, a merged title, widths and a frozen header row.
 
-Usage: make_fixture_xlsx.py [OUT]      (default budget.xlsx; needs XlsxWriter; the output is deterministic)
+Usage: make_fixture_xlsx.py [--ledger] [OUT]      (default budget.xlsx; needs XlsxWriter; the output is deterministic)
+
+With --ledger (ledger.xlsx, the workbook the recipes of SKILL.md work on): the same lines on a sheet named Ledger
+and nothing else, plus what a lived-in sheet carries: a list validation on the Status column (H4:H11), a
+conditional format on the Total column (E4:E11), a running balance in column I (I4 is =E4, I5 is =I4+E5...) and a
+row height of 18 points for the lines.
 
 XlsxWriter asks Excel to recalculate on open (`fullCalcOnLoad`); Excel does not once it has saved the workbook, so the
 flag is stripped: the workbook starts with fresh cached values, `recalculation_needed` false and no formula `stale`,
@@ -19,7 +24,9 @@ import zipfile
 
 import xlsxwriter
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "budget.xlsx"
+LEDGER = "--ledger" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--ledger"]
+OUT = args[0] if args else "ledger.xlsx" if LEDGER else "budget.xlsx"
 LINES = [
     ("Survey of the river bank", "Field", 2, 4200.00, datetime.date(2026, 2, 6), "007", "Done"),
     ("Soil samples", "Field", 12, 310.50, datetime.date(2026, 2, 20), "012", "Done"),
@@ -40,7 +47,7 @@ date = wb.add_format({"num_format": "yyyy-mm-dd"})
 text = wb.add_format({"num_format": "@"})
 bold_money = wb.add_format({"bold": True, "num_format": "#,##0.00"})
 
-ws = wb.add_worksheet("Budget")
+ws = wb.add_worksheet("Ledger" if LEDGER else "Budget")
 ws.merge_range("A1:H1", "Footbridge budget, 2026", title)
 for col, name in enumerate(["Item", "Team", "Qty", "Unit price", "Total", "Due", "Code", "Status"]):
     ws.write(2, col, name, head)
@@ -66,13 +73,26 @@ ws.set_column("B:D", 11)
 ws.set_column("E:F", 14)
 ws.freeze_panes(3, 0)
 
-notes = wb.add_worksheet("Q1 notes")
-notes.write("A1", "Item to look up")
-notes.write("B1", "Steel order")
-notes.write("A2", "Its total")
-notes.write_formula("B2", "VLOOKUP(B1,Budget!A4:E11,5,FALSE)", money, 40 * 82.40)
-notes.write("A4", "Written by the field team on 2026-01-05.")
-notes.set_column("A:B", 24)
+if LEDGER:
+    # a running balance (column I): the first line reads its Total, each next line adds its own to the line above
+    ws.write(2, 8, "Balance", head)
+    running = 0
+    for k, line in enumerate(LINES):
+        running += line[2] * line[3]
+        ws.write_formula(3 + k, 8, f"E{4 + k}" if k == 0 else f"I{3 + k}+E{4 + k}", money, running)
+    for r in range(3, 11):
+        ws.set_row(r, 18)
+    ws.data_validation("H4:H11", {"validate": "list", "source": ["Done", "Open", "Planned"]})
+    ws.conditional_format("E4:E11", {"type": "cell", "criteria": ">", "value": 10000,
+                                     "format": wb.add_format({"bold": True, "bg_color": "#FFC7CE"})})
+else:
+    notes = wb.add_worksheet("Q1 notes")
+    notes.write("A1", "Item to look up")
+    notes.write("B1", "Steel order")
+    notes.write("A2", "Its total")
+    notes.write_formula("B2", "VLOOKUP(B1,Budget!A4:E11,5,FALSE)", money, 40 * 82.40)
+    notes.write("A4", "Written by the field team on 2026-01-05.")
+    notes.set_column("A:B", 24)
 wb.close()
 
 with zipfile.ZipFile(OUT) as z:

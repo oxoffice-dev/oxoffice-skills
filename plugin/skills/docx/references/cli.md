@@ -38,6 +38,31 @@ shell history: the user gives it, set it in the environment of that one command
 | `oxoffice docx diff A B [--json] [--exit-code]` | paragraphs that differ in every story, `-` and `+` lines, each labelled with its body position or its story (`[4]`, `[header default, section 1, paragraph 1]`), with the paragraph and table counts of each file. `--json`: `differences` (`change`, `story`, `location_a`, `location_b`, `text_a`, `text_b`) with `added`, `removed`, `changed` counts. Exit 0 whether or not they differ, unless `--exit-code`: 1 when they differ, as `diff` does |
 | `oxoffice docx validate F [--json]` | the stored package, a subset of the WordprocessingML schema and the references, not a full schema validation. Package: every XML part (docProps included) must be well-formed XML 1.0 (a control character such as U+0001 is named with its line and column, and opening such a file fails, here and in Python, with `XmlError: OPC package error: /word/document.xml holds U+0001 at line L, column C`: delete the character from that part's bytes with Python's `zipfile`, every other entry copied as it is, then validate again; a truncated header fails, naming the part), a header or footer relationship must point at a header or footer part, and a ZIP that stores one entry name twice is refused at open (`duplicate OPC part name: word/document.xml`). Schema subset, in the body, header, footer, note and comment parts: the order and the allowed children of `w:body`, `w:p` and `w:r`, text where only elements may stand, the `w:jc` and `w:color` values, the `w:id` and `w:author` a tracked change requires, `wp:extent` and `a:ext` sizes, the children `m:rad` requires, deleted text in `w:t` instead of `w:delText`; elements of other namespaces (`mc:`, `w14:`...) are not checked. References: an `r:` id that names no relationship of its part, a footnote or endnote reference to no note, every paragraph, character or table style id used by the stories must be defined, and a comment with no range and no reference anywhere (`invalid comment ownership: comment N is an orphan root with no source range or reference`). Each error names the part and the byte offset; exit 1, on stdout. Warnings (bookmarks sharing an id, which open; empty paragraphs, a paragraph holding only a picture not counted; missing title or author) keep exit 0. What oxoffice writes itself (equations, notes, a Word table of contents with `w14:paraId` inside a block content control) validates |
 
+## Output shapes
+
+What an agent parses. Every `--json` carries `"schema": 1`; keys are listed. Checked against the release by
+`examples.md`.
+
+- `text --json F`: `{"paragraphs": [...], "stories": [...], "revision_view", "scope"}`. A paragraph is `{"text",
+  "style", "body_index", "path", "numbering", "runs"}`: `path` is empty in the body and a list of `{"index",
+  "kind"}` steps in a table cell (`row`, `cell`, then `paragraph`) or a content control (`paragraph`); a run is `{"index", "text", "formatting"}` (`formatting`:
+  `bold`, `italic`, `color`, `size_points`...). A story is `{"kind", "owner_index", "part_name", "items": [{"text",
+  "style", "kind", "index_path"}]}`.
+- `inspect --json F`: `{"file", "paragraphs", "tables", "content_elements", "word_count", "character_count",
+  "page_count", "styles_used", "metadata", "pictures", "diagnostics"}`.
+- `diff --json A B`: `{"file_a", "file_b", "changed", "added", "removed", "scope", "revision_view",
+  "not_compared", "differences": [{"change", "story", "location_a", "location_b", "text_a", "text_b"}]}`. `change`
+  is `changed`, `added` or `removed`; a body location is the paragraph number as a string, a story's is
+  `header default, section 1, paragraph 1`; the missing side is `null`. It compares paragraph text only, not
+  formatting. No difference: an empty `differences`, and with `--exit-code` exit 0.
+- `replace --json`: `{"operation", "mode", "output", "pairs": [{"index", "placeholder", "value", "expected",
+  "count"}], "total_count"}`; a wrong count is exit 1 with the message on stderr and no output file. In Python
+  `doc.replace_all([...])` returns the counts of its pairs as a tuple, `(2, 1)`.
+- `count --json F TEXT`: `{"text", "counts": {"body": 1, "header": 1}, "total", "outside_comments"}`.
+- `validate --json F`: `{"file", "valid", "errors", "warnings"}`.
+- `comment list --json F`: `{"comments": [{"id", "parent_id", "author", "initials", "date", "text", "resolved",
+  "anchor_text", "anchor", ...}], "scope"}`.
+
 ## Editing
 
 ```bash

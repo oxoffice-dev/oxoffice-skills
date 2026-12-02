@@ -8,17 +8,17 @@ every pull request and every night:
 | File | What |
 | --- | --- |
 | `check_install.py` | runs every way of installing oxoffice that `references/install.md` documents, as written (Git Bash substitutions on Windows), and checks `ox --version` and `oxpy` give the floor or a later version; Linux, macOS, Windows (conda only where the runner has it, with a warning elsewhere) |
-| `make_fixtures.py` | writes the inputs of the examples: `report.docx`, `deck.pptx`, `budget.xlsx`, `Aileron-Regular.ttf`, `photo.png` |
+| `make_fixtures.py` | writes the inputs of the examples: `report.docx`, `deck.pptx`, `budget.xlsx`, `ledger.xlsx` (the budget on one sheet, with a validation, a conditional format, a running balance and row heights: the recipes' workbook), `Aileron-Regular.ttf`, `photo.png` |
 | `fixtures/make_fixture_{docx,pptx,xlsx}.py` | the synthetic report, deck and budget workbook, the first two with the traits of files saved by Word and Google Docs, the last as XlsxWriter writes it |
-| `run_examples.py` | runs every python and bash block of each skill's `references/examples.md`, in order, or `--jobs N` at a time |
-| `check_outputs.py` | checks the files the examples wrote |
+| `run_examples.py` | runs every python and bash block of each skill's `references/examples.md`, in order, or `--jobs N` at a time, then, in a second folder (`<work>/<skill>-skill`), in order, the blocks of the `## Core calls` and `## Recipes` sections of `SKILL.md` and of `references/recipes.md` (a recipe may replace its input) |
+| `check_outputs.py` | checks the files the examples and the recipes wrote |
 | `check_names.py` | checks that every function, keyword, attribute, command and flag the skills cite exists |
 
 Locally, in a new virtual environment (about 20 seconds for the examples, a few minutes for the install ways):
 
 ```bash
 pip install --require-hashes -r tests/requirements.txt
-pip install oxoffice==0.13.0            # the floor (or oxoffice, the latest), in a second call: the first checks hashes
+pip install oxoffice==0.14.0            # the floor (or oxoffice, the latest), in a second call: the first checks hashes
 python tests/make_fixtures.py /tmp/skills/fixtures
 python tests/run_examples.py --jobs 4 --skills plugin/skills --fixtures /tmp/skills/fixtures --work /tmp/skills
 python tests/check_outputs.py /tmp/skills
@@ -26,10 +26,10 @@ python tests/check_names.py plugin/skills
 python tests/check_install.py plugin/skills   # installs through uv, pip, pixi and conda
 ```
 
-`run_examples.py` runs each skill in one fresh folder that starts with the fixtures. With `--jobs`, a block starts
+`run_examples.py` runs each skill's examples in one fresh folder that starts with the fixtures. With `--jobs`, a block starts
 once every earlier block that names one of its files is done; any failure, or a block that changed a fixture, runs
 the skill again in order in a fresh folder, and only that run counts. Each block's code and output are in
-`<work>/<skill>/_blockNN.log`, uploaded by the job when it fails. `OX` and `PY` give the commands behind `ox` and
+`<work>/<skill>/_blockNN.log` (`<skill>-skill` for the core calls and recipes), uploaded by the job when it fails. `OX` and `PY` give the commands behind `ox` and
 `oxpy` (default: the `oxoffice` on PATH and this Python): set them to a way of the Setup to run the examples
 through it.
 

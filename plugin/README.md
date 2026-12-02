@@ -33,7 +33,7 @@ python-pptx, openpyxl or hand-written XML.
 - ✍️ **Safe edits**: counted find and replace across runs, text edited without losing its formatting, and the input
   never written over.
 - 🔍 **Real tracked changes**: list, accept and reject revisions, and build a redline of two versions.
-- 📌 **Stable, not frozen**: the skills are written and checked with oxoffice 0.13.0 and run any later release,
+- 📌 **Stable, not frozen**: the skills are written and checked with oxoffice 0.14.0 and run any later release,
   so a new oxoffice does not wait for a new plugin; CI runs every example against both, every night.
 - 🧪 **Examples that run**: every example of the skills runs on each push to oxoffice's `main`, against the build
   of that commit.
@@ -54,7 +54,7 @@ In Claude Code:
 /plugin install oxoffice@oxoffice-skills
 ```
 
-oxoffice is the one prerequisite, 0.13.0 or later (the skills are written and checked with 0.13.0). The skills use
+oxoffice is the one prerequisite, 0.14.0 or later (the skills are written and checked with 0.14.0). The skills use
 the `oxoffice` already installed, else get it through `uv`, `pip`, `pixi` or `conda`. Without any of them, they
 tell you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and
 fall back to the built-in Word, PowerPoint and Excel skills meanwhile.
@@ -77,7 +77,7 @@ Details in [`skills/docx/references/install.md`](skills/docx/references/install.
 | [`skills/docx/`](skills/docx/) | the Word skill: reading, writing, editing, comments, tracked changes, redlines, charts, conversions, password-protected files |
 | [`skills/pptx/`](skills/pptx/) | the PowerPoint skill: reading, building, editing, rendering, merging decks, password-protected files |
 | [`skills/xlsx/`](skills/xlsx/) | the Excel skill: reading and writing cells, formulas (calculated) and styles, sheets, rows and columns, tables, validation, comments, diff, PDF and PNG render, CSV in and out, new workbooks, password-protected files |
-| `skills/*/references/` | the CLI and Python references, the examples, how to run oxoffice |
+| `skills/*/references/` | the CLI and Python references, the table of operations, the recipes, the examples, how to run oxoffice |
 
 ## 🔒 Privacy
 

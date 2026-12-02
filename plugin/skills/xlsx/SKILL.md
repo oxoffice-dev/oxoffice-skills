@@ -6,137 +6,165 @@ description: "Use this skill any time an Excel file (.xlsx, .xlsm, .xltx) is inv
 # Excel workbooks with oxoffice
 
 oxoffice reads and writes the workbook package natively and keeps every part it does not touch byte for byte (charts,
-pivot tables, macros, images, slicers): the `oxoffice xlsx` CLI for whole workbooks, the
-`oxoffice.xlsx` Python module for anything finer, for every .xlsx
-task. It **calculates formulas** (rule 2), restructures sheets, rows and columns with every reference following,
-writes names, tables, validation, conditional formats, comments, hyperlinks, rich text, the sheet's look and page
-setup, and renders to PDF and PNG.
+pivot tables, macros, images, slicers): the `oxoffice xlsx` CLI for whole workbooks, the `oxoffice.xlsx` Python module
+for anything finer. It **calculates formulas** (rule 2), restructures sheets, rows and columns with every reference
+following, writes names, tables, validation, conditional formats, comments and the sheet's look, renders to PDF and PNG.
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.13.0 or later (written and checked with 0.13.0): the one installed, else through a package
-manager. Take the first way that works, keep it. Each defines two shell functions (bash, zsh): `ox`, the CLI, and
-`oxpy`, a Python with oxoffice. Shell state is lost between tool calls: define them first.
+Needs **oxoffice** 0.14.0 or later: the one installed, else through a package manager; take the first way that works.
+Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
+between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.13.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.13.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.13.0' python "$@"; }`.
-3. **pip in a virtual environment** of its own, made once (`Scripts` for `bin` on Windows):
-
-   ```bash
-   V="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv"
-   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.13.0'; }
-   ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/oxoffice" "$@"; }
-   oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/python" "$@"; }
-   ```
-
-4. **pixi or conda**: `references/install.md`.
-5. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
+   both print 0.14.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.14.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.14.0' python "$@"; }`.
+3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
+4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
 
+Home full or read-only ("No space left on device", "Read-only file system")? Before the functions, in every call:
+`export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python
+XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way). Never alias
+`oxoffice.xlsx` as `openpyxl`.
+
+## Core calls
+
 ```bash
-ox xlsx inspect budget.xlsx
-oxpy my_script.py                                   # or: oxpy - <<'EOF' ... EOF
+ox xlsx inspect budget.xlsx                               # sheets, used ranges (--json: sheets[].name, .used_range)
+ox xlsx cells budget.xlsx A1:C10 --sheet Budget --json    # {"cells": [{ref, value, text, formula, style, ...}]}: the key is ref; --compact: one line a cell, style flat
+ox xlsx text --markdown --sheet Budget budget.xlsx        # every value at its address
+ox xlsx set budget.xlsx C4 3 --sheet Budget -o set.xlsx   # many: edit --map edits.json -o OUT
+ox xlsx diff budget.xlsx set.xlsx                         # after every edit: values, formulas, comments, merges, rows (not styles, heights, validations, conditional formats)
+ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: look at it; --locale fr-FR for a workbook that is not en-US
 ```
 
-Never alias `oxoffice.xlsx` as `openpyxl`. Windows: `references/install.md`.
+```python
+from oxoffice.xlsx import Formula, Workbook
+wb = Workbook("budget.xlsx"); ws = wb.sheet("Budget")     # a sheet by name; wb.sheets lists them
+c = ws.cell("A3")                                         # c.ref, .value, .text, .formula, .number_format, .style
+c.style.font.size, c.style.font.bold, c.style.fill.foreground.rgb, c.style.border.bottom.style, c.style.alignment.horizontal
+                                                          # an object: never c.style["font"]; .to_dict(compact=True) a flat dict; fill.foreground is None without a fill
+ws.values("A4:H11"); ws.cells("A4:H11")                   # values; Cell objects
+ws.set_value("C4", 3); ws.write("A14", [["Total", None, None, None, Formula("SUM(E4:E11)")]])
+ws.set_style("A3:H3", bold=True, fill="D9E1F2")           # every keyword: references/operations.md
+ws.insert_rows("12"); ws.delete_rows("5:6")               # every reference follows
+ws.copy_rows("4", to="6")                                 # a copy of rows: formulas, styles, heights, rules (Recipes)
+wb.save("core.xlsx")                                      # never the input (rule 1)
+```
+
+Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 
 ## Rules that prevent damage
 
-1. **Never write over the input.** `wb.save(out)` refuses the file the workbook was opened from
-   (`overwrite_source=True` replaces it, only when the user asks); every writing command refuses an output that
-   exists or is the input (`--force` replaces an existing output, never the input). Name the output `.xlsx`, or the
-   input's own extension (`.xlsm` keeps its macros, `.xltx` stays a template): the extension picks the class.
-2. **Formulas are calculated, for the functions oxoffice knows.** Every edit recalculates what it changed and what reads it, so
-   `value`, `text`, `csv` and `cells` show the new figures. Only a **skipped** formula keeps an old value, and so does
-   every formula reading it: a function outside the 110 supported (`references/cli.md`: `STDEV`, `RANK`, `XMATCH` are not), an external reference, a cycle. The
-   CLI names them on stderr, Python gives `wb.recalculate().skipped`. `ox xlsx calc F` recomputes everything and lists
-   cached values that differ or are skipped (`-o OUT` writes the computed ones, `--exit-code` fails on a difference):
-   run it on a workbook another program saved before quoting its figures.
-   Never quote a skipped cell: say so, or work it out in Python. `cell.stale` and "Recalculation: asked on open" in
-   `inspect` appear only while a formula is skipped or an edit is deferred: without them every value is current.
-   `--no-calc` / `wb.calculation = "manual"` defer the work (then `wb.recalculate()`); `TODAY` and
-   `NOW` read the clock (`--now`). `--drop-cached-values` / `drop_cached_values=True` empties the cached values
-   for LibreOffice to compute.
-3. **A formula is written as Excel displays it after `=`**: English function names, commas
-   (`IF(B2>0,1,0)`; a `;` separator or a wrong argument count raises `ValueError`). That
-   check is syntax and argument counts only: an unknown function is accepted (skipped, rule 2) and `SUM(Nope!B2:B3)`
-   gives `#REF!`: check names yourself. A sheet name with a
-   space, a digit start or a symbol is quoted in a formula: `'Q1 notes'!B2`, never `Q1 notes!B2`. A `str`
-   is never a formula: use `ws.set_formula(cell, text)` or `Formula(text)` in `write`, `--formula` or
-   `{"formula": ...}` in the CLI. Newer functions (`XLOOKUP`, `LET`) are stored with `_xlfn.` for you. A spilling
-   formula (`spill=True`, `--spill`) takes the range its calculated result fills; one not calculated (`--no-calc`, a
-   function outside the supported) takes `spill="J2:J5"` / `--spill-range J2:J5` (else Google Sheets may show one value).
-4. **Types are kept.** The CLI `set` and `import-csv` read a value as a CSV field: `007` stays text, `12` is a
-   number, `2026-01-05` a date, `TRUE` a boolean; `--text` keeps it text. In Python a `str` stays a `str`, a
-   `float` or `int` a number, `datetime.date` / `datetime` a date (widen the
-   column with `set_column_width`, else Excel shows `#####`). A cell's `value` is a `float` for numbers *and*
-   dates (serial days: use `cell.datetime`), a `CellError` (a `str`, `#N/A`) for an error, `None` when empty.
-   `cell.text` and `ws.values(range, text=True)` are what Excel displays.
+1. **Never write over the input.** `wb.save(out)` refuses the file it was opened from (`overwrite_source=True`
+   replaces it, only when the user asks); every writing command refuses an existing output or the input (`--force`
+   replaces an output, never the input). Give the output the input's extension (`.xlsm` keeps its macros, `.xltx`
+   stays a template): it picks the class.
+2. **Formulas are calculated, for the 110 functions oxoffice knows** (`STDEV`, `RANK`, `XMATCH` are not:
+   `references/cli.md`). Each edit recalculates what it changed and what reads it, so `value`, `text`, `csv` and
+   `cells` show the new figures. A **skipped** formula (unsupported function, external reference, cycle) and every
+   formula reading it keep an old value: the CLI names them on stderr, Python gives `wb.recalculate().skipped`.
+   Never quote a skipped cell: say so, or work it out in Python. `ox xlsx calc F` lists cached values that differ or
+   are skipped (`-o OUT` writes the computed ones): run it on a workbook another program saved before quoting figures. `--no-calc` / `wb.calculation = "manual"` defer the work (then
+   `wb.recalculate()`); `--drop-cached-values` empties the cached values for LibreOffice.
+3. **A formula is written as Excel displays it after `=`**: English names, commas (`IF(B2>0,1,0)`; a `;` or a wrong
+   argument count raises `ValueError`). An unknown function is accepted (skipped) and `SUM(Nope!B2:B3)` gives `#REF!`:
+   check names yourself. Quote a sheet name with a space, a digit start or a symbol: `'Q1 notes'!B2`. A `str` is
+   never a formula: `ws.set_formula(cell, text)`, `Formula(text)`, `--formula`, `{"formula": ...}`. A spilling
+   formula takes `spill=True` / `--spill`, or its range (`spill="J2:J5"`) when not calculated.
+4. **Types are kept.** The CLI `set` and `import-csv` read a CSV field: `007` stays text, `12` is a number,
+   `2026-01-05` a date, `TRUE` a boolean (`--text` keeps text). In Python a `str` stays text, an `int` or `float` is a
+   number, a `date` or `datetime` a date (widen the column, else `#####`). `value` is a `float` for numbers *and*
+   dates (serial days: `cell.datetime`), a `CellError` for an error, `None` when empty; `cell.text` is what Excel
+   displays.
 5. **Addresses**: A1 references (`B3`, `A1:C10`, `A:C`, `2:5`, `'Q1 notes'!B3`) count from 1; in Python a
-   `(row, column)` tuple, `wb.sheets[k]` and `ws.index` count from 0; the CLI names a sheet with
-   `--sheet NAME` or its number from 1 (default: the first visible worksheet).
+   `(row, column)` tuple, `wb.sheets[k]`, `ws.index` and `row_dimensions[i].row` count from 0; the CLI names a sheet
+   with `--sheet NAME` or its number from 1 (default: the first visible worksheet).
 6. **Edits are all or nothing.** `edit --map` applies its entries in order and names the failing one (from 0); a
    refused call in Python changes nothing. Prefer one `edit --map` or script to many `set` calls.
 7. **Edit in place; never rebuild a workbook.** Loading and saving with openpyxl or pandas (`to_excel`) drops what
-   they do not model (sparklines, icon sets, slicers, shapes, every cached value). Saving with oxoffice keeps it. Hidden sheets are real sheets: `wb.sheets` lists them (`state`).
-8. **Read a range, not the whole book, when it is large**: `ox xlsx inspect F` first, then `cells F RANGE`,
-   `--sheet`, `ws.values(range)`.
+   they do not model (sparklines, icon sets, slicers, shapes, every cached value); oxoffice keeps it. Hidden sheets
+   are real sheets (`wb.sheets`, `state`).
+8. **Comments of an `.xlsx` that people also open in Google Sheets**: a discussion is a thread (`ws.add_thread`,
+   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: before
+   handing back a file either one saved, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
+   (`references/operations.md`, "Comments in Excel and Google Sheets").
+9. **Read a range, not the whole book, when it is large**: `inspect` first, then `cells F RANGE --sheet S`,
+   `ws.values(range)`; `grid` and `render` take `--sheet` too.
 
-## What to use for what
+## Recipes
 
-| Task | CLI | Python | Notes |
-|---|---|---|---|
-| Sheets, used ranges | `oxoffice xlsx inspect [--json] F` | `wb.sheets`, `ws.name/index/state/kind/used_range`, `used_range_including_styled`, `wb.date1904` | |
-| Whole workbook as text | `oxoffice xlsx text [--sheet S] F`, `--markdown`, `--json` | `wb.to_markdown()` | Markdown keeps each value's address |
-| One sheet as CSV | `oxoffice xlsx csv F --sheet S [--raw] [--delimiter tab] [--bom] -o OUT` | `ws.to_csv(raw=False, delimiter=",")` | displayed texts, or stored values with `--raw` (dates as serials) |
-| Cells, formulas, styles | `oxoffice xlsx cells F RANGE [--sheet S] [--json] [--styled]` | `ws.cell("B3")`, `ws.cells(range, include_styled=True)`, `ws.values(range, text=False)` | `value`, `text`, `formula`, `stored_formula`, `number_format`, `style`, `stale`, `datetime`; `--styled` adds empty styled cells |
-| Merged ranges, notes, threads | `oxoffice xlsx comments F [--sheet S] [--json]` | `ws.merged_ranges`, `ws.comments` | |
-| Write notes, threads | `oxoffice xlsx comment F add\|thread\|reply\|edit\|resolve\|reopen\|remove CELL [TEXT] [--author A] [--at T] -o OUT`; map `comment`, `reply`, `edit_comment` | `ws.add_note(cell, author, text, width=, height=)`, `add_thread`, `reply`, `edit_comment`, `resolve`, `remove_comment`, `set_note_size` | a thread is dated by the clock unless `--at`/`at=` |
-| Hyperlinks, rich text | `cells --json` (`hyperlink`, `runs`); map `hyperlink`, `remove_hyperlink`, `rich_text` | `cell.hyperlink`, `ws.set_hyperlink(range, target, location=)`, `remove_hyperlink`; `cell.runs`, `ws.set_rich_text(cell, ["a ", ("b", {"bold": True})])` | `target` a URL or file, `location` a place (`Sheet2!A1`); `set_value` makes a rich cell plain |
-| Grid lines, tab colour, page setup, print | `inspect --json F`; map `show_gridlines`, `tab_color`, `page_setup`, `print_area`, `print_titles`, `active_sheet` | `ws.show_gridlines = False`, `ws.tab_color = "1F77B4"`, `ws.set_page_setup(orientation=, fit_to_width=, fit_to_height=, odd_footer="&CPage &P")`, `ws.set_print_area("A1:H20")`, `ws.set_print_titles(rows="1:2")`, `wb.active_sheet = "Summary"`, `ws.page_setup` | paper is an id (1 Letter, 9 A4); scale or fit, not both; margins and breaks read only |
-| Document properties | `inspect --json F` (`metadata`, `app_properties`, `custom_properties`); map `core_properties`, `app_properties`, `custom_property` | `wb.core_properties.title = "Q3"`, `wb.app_properties.company`, `wb.custom_properties.set(name, v)` | a save keeps `modified` and `last_modified_by`: set them |
-| Calculate | `oxoffice xlsx calc F [-o OUT]`; `--no-calc` on writers | `wb.recalculate(everything=False, now=None)` → `computed`, `changed`, `skipped`, `cycles`; `wb.calculation` | rule 2 |
-| Sheets | `oxoffice xlsx sheet F add\|rename\|remove\|move\|hide\|show ARGS -o OUT` | `wb.add_sheet(name, at=)`, `rename_sheet`, `remove_sheet`, `move_sheet(name, to)`, `set_sheet_state` | references follow; a removed sheet leaves `#REF!` |
-| Rows, columns | `oxoffice xlsx insert-rows\|delete-rows F 5:6 [--sheet S] -o OUT`, `insert-columns\|delete-columns F C:D` | `ws.insert_rows("5:6")`, `delete_rows`, `insert_columns`, `delete_columns` | every reference, table, merge, note, filter follows; refused whole if it cannot be |
-| Names, tables | `oxoffice xlsx names F`, `tables F` (`--json`); map `define_name`, `add_table`... | `wb.names`, `wb.define_name(name, refers_to, scope=)`; `ws.tables`, `ws.add_table(name, range, style=, totals_row=)` | the first row of a table is its header (plain text, unique) |
-| Validation, conditional formats | map `validation` (`type`, `between`, `value`...), `conditional_format` (`rule`, `style`) | `ws.set_validation(range, type, ...)`, `ws.add_conditional_format(range, rule, ...)` | scales, bars take `thresholds` |
-| Merge, hide, group, panes | `oxoffice xlsx merge\|unmerge F RANGE`, `rows\|columns F SPAN hide\|show\|group\|collapse\|level N\|autofit`, `panes F freeze B2\|split X Y\|remove` | `ws.merge(range)`, `hide_rows`, `group_rows`, `collapse_rows`, `freeze_panes("A2")`, `split_panes` | a merge keeps the top-left value and lists what it dropped |
-| Filter, sort | `oxoffice xlsx filter F where COL --gt 100 [--and --lt 500]\|set A1:F20\|clear\|remove`, `sort F A1:F20 --header --by C:desc` | `ws.set_filter(col, Compare(">", 100))`, `ws.sort(range, by=("C", "desc"), header=True)` | rows hide in the same call; sort moves formulas as copies |
-| Widths, heights, autofit | `oxoffice xlsx grid F [--json]`; `columns F A:C autofit`, `rows F 2:40 autofit` | `ws.set_column_width("A:C", 20)`, `set_row_height("1", 30)`, `ws.column_dimensions`, `row_dimensions`, `hidden_rows`; `ws.autofit_columns("A:C")`, `autofit_rows("2:40")` | characters / points; `grid` measures nothing |
-| Compare | `oxoffice xlsx diff OLD NEW [--json] [--exit-code] [--align none]` | `diff(old, new)` (`from oxoffice.xlsx import diff`) | |
-| Render | `oxoffice xlsx convert F -t pdf\|png -o OUT`, `render F -o DIR [--pages 1,3]` | `wb.to_pdf()`, `wb.render_page_to_png(0, dpi=100)`, `page_count()` | a file without cached values (openpyxl) is calculated first; look at the PNG before saying a layout is right |
-| One value or formula | `oxoffice xlsx set F CELL VALUE [--sheet S] [--text] [--formula [--stored] [--spill-range R]] -o OUT` | `ws.set_value(cell, v)`, `ws.set_formula(cell, f, stored=False, spill=False)` | `-o` required; `None` clears |
-| Many edits in order | `oxoffice xlsx edit F --map edits.json -o OUT [--drop-cached-values]` | `ws.write("A40", [[...], [...]])` | entries: `cell` + `value` / `formula` / `date`; `range` + `style` / `clear`; `columns` + `width`; `rows` + `height`; `freeze`; `sheet` persists to the next entries |
-| Styles, formats, clear | `{"range": "A1:G1", "style": {"bold": true, "fill": "FFFF00"}}`, `{"range": "A20:B30", "clear": "contents"}` (or `"formats"`, `"all"`), `{"copy_style": "Template!A1", "to": "B2:B9"}` | `ws.set_style(range, bold=, font_color=, fill=, border=, border_bottom=, indent=, horizontal=, wrap_text=, reset=["fill"], number_format=...)`, `ws.set_number_format(range, code)`, `ws.clear(range, contents=True, formats=False)`, `ws.copy_style("Template!A1", "B2:B9")` | colours `RRGGBB`; only given parts change; one side `border_top="thin"` (`"none"` clears); `fill="none"`, `font_color="auto"`, `reset=[...]` put parts back; `A:C` styles the column |
-| CSV into a sheet | `oxoffice xlsx import-csv F CSV --sheet S --at A1 [--text] -o OUT` | `ws.import_csv(text, at="A1", infer=True)`, a file as `ws.import_csv(Path("f.csv"))` | a `str` is the CSV text, never a path; an empty field clears its cell; `=x` stays text |
-| New workbook | `oxoffice xlsx new [--sheet NAME]... -o OUT` | `Workbook()`, `Workbook(sheets=["Data", "Summary"])`, `wb.add_sheet(name)` | |
-| Open, save, password | `OXOFFICE_PASSWORD=... oxoffice xlsx csv F`; `--encrypt -o OUT` writes a protected one (`OXOFFICE_NEW_PASSWORD` if new) | `Workbook(path)`, `Workbook.from_bytes(b)`, `wb.save(out)`, `wb.to_bytes()`; `Workbook.open_encrypted(path, pw)`, `wb.save_encrypted(out, pw)` | the user gives the password; never an argument |
-| Errors | exit 1, message on stderr | `oxoffice.xlsx.XlsxError` (`PackageError`, `XmlError`), `ValueError`, `KeyError` for no such sheet | |
+Run by CI on `ledger.xlsx`, standing for the user's workbook (sheet `Ledger`: lines in rows 4-11, a Total row 12, a
+list validation on H4:H11, a conditional format on E4:E11, a running balance in column I).
 
-`oxoffice` above is `ox`; Python runs with `oxpy`. Signatures: `references/cli.md`, `references/python-api.md`; tested
-examples: `references/examples.md`. Before concluding that oxoffice cannot do something, `grep -ni WORD` its stubs
-(`_native.pyi`, beside `oxpy -c "import oxoffice.xlsx as m; print(m.__file__)"`) and `ox xlsx CMD --help`.
+**Append a row like the last one.** `copy_rows` inserts a copy of rows below them with their formats, heights and
+formulas (relative references shift: `I12 = I11+E12`) and extends the validations and conditional formats that cover
+them. A sum that ended on row 11 is not widened: write it again. Never copy a row above itself (`to` equal to its
+row): the references to the rows above shift and a running balance breaks. CLI: `ox xlsx copy-rows F 11 --to 12 -o OUT`.
 
-## What it does not do
+```python
+import datetime
+from oxoffice.xlsx import Workbook
+wb = Workbook("ledger.xlsx")
+ws = wb.sheet("Ledger")
+ws.copy_rows("11", to="12")                            # a copy of the last line; the Total row moves to 13
+ws.write("A12", [["Bridge lighting", "Build", 2, 1200]])           # E12 and I12 keep their formulas
+ws.write("F12", [[datetime.date(2026, 7, 3), "044", "Planned"]])
+ws.set_formula("C13", "SUM(C4:C12)")                   # the totals that ended on row 11
+ws.set_formula("E13", "SUM(E4:E12)")
+wb.save("ledger-row.xlsx")
+```
 
-No `.xls`, `.xlsb`, `.ods` (convert them first, say so). It cannot make charts, pivot tables, images, sparklines or slicers, or set page breaks or margins; the ones
-the file already holds survive an edit, untouched.
+**Copy a block of rows**, and total it. Not copied: notes, links, pictures, shapes, charts (a table copies as plain
+cells). `insert=False` writes over the rows from `to`, `contents=False` copies formats only.
 
-## When oxoffice cannot do a step
+```python
+from oxoffice.xlsx import Formula, Workbook
+wb = Workbook("ledger.xlsx")
+ws = wb.sheet("Ledger")
+ws.copy_rows("3:12", to="15")                          # header, lines and Total: values, formulas, styles, heights, rules
+ws.write("A26", [["Build", None, None, None, Formula('SUMIFS(E16:E23,B16:B23,"Build")')]])
+wb.save("ledger-block.xlsx")
+```
 
-`ox limitations xlsx` (`oxoffice.limitations("xlsx")`; `ox limitations --json`: under `.limitations`) lists what
-this build cannot do yet, each with its workaround and issue. When a step is blocked: search the stubs, `--help`
-and the limitations, and say so in one line, use the workaround, or do **that step only** with the
-built-in `xlsx` skill (openpyxl) on a copy of the file oxoffice saved, then re-read the result with oxoffice, and
-report the gap unless it is listed. openpyxl drops what it does not model (rule 7)
-and **every cached value**: `ox xlsx calc F -o OUT` writes them back (rule 2). When the workbook holds any of
-these, tell the user first; `unzip -l` the two files shows which parts went.
+**Read styles compactly**: one cell per line, no null keys, `style` flat under the `set_style` keywords. Widths and
+heights: `ox xlsx grid ledger.xlsx --sheet Ledger`.
 
-## Reporting a bug or a missing feature
+```bash
+ox xlsx cells ledger.xlsx A3:H4 --sheet Ledger --json --compact
+```
 
-When oxoffice fails, refuses, loses data, shows a wrong value, or lacks an API you needed, and the limitations do
-not list it: reduce it to a **neutral reproduction**, a short script that builds its own input and prints the
-wrong result next to the expected one, never the user's workbook, figures, names or paths. Ask the user, then write it as `oxoffice-findings/YYYY-MM-DD-<slug>.md` in the working folder
-(what, expected, observed, the script, `ox --version`), or give it in the reply. Do not open issues yourself.
+```python
+from oxoffice.xlsx import Workbook
+ws = Workbook("ledger.xlsx").sheet("Ledger")
+for c in ws.cells("A3:H4"):
+    print(c.ref, c.number_format, c.style.to_dict(compact=True))       # {"bold": True, "fill": "D9E1F2", "border": "thin", ...}
+```
+
+**Update the user's own workbook in place**, only when they ask for that file itself: save to a temporary path (the
+input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks).
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook("ledger.xlsx")
+wb.sheet("Ledger").set_value("C4", 3)                  # the edits
+wb.save("ledger.new.xlsx")
+```
+
+```bash
+ox xlsx diff ledger.xlsx ledger.new.xlsx               # exactly what was meant? (not styles, heights, validations, conditional formats)
+ox xlsx render ledger.new.xlsx --sheet Ledger --pages 1 -o look --locale en-GB     # look at the PNG; --locale: the workbook's language
+mv ledger.new.xlsx ledger.xlsx                         # when both are right
+```
+
+## More
+
+- `references/`: `operations.md` (every task as a CLI and Python call, every `set_style` keyword, the options of
+  `render`, `grid`, `filter`; at its end, what to do when a step is blocked and how to report a gap), `cli.md`
+  (commands, output shapes), `python-api.md`, `examples.md` (tested), `install.md`. Before concluding that oxoffice
+  cannot do something, `grep -ni WORD` its stubs (`_native.pyi`, beside `oxpy -c "import oxoffice.xlsx as m;
+  print(m.__file__)"`) and `ox xlsx CMD --help`; `ox limitations xlsx` lists the known gaps.
+- Not supported: `.xls`, `.xlsb`, `.ods` (convert them first, say so); making charts, pivot tables, images,
+  sparklines or slicers, page breaks and margins (the ones the file holds survive an edit untouched).

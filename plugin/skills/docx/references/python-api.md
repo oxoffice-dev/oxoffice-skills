@@ -26,7 +26,7 @@ save; opening a file that holds one raises it too.
 
 These python-docx calls work as they do there: `doc.add_heading(text, level)` (level 0 is Title), `add_paragraph(text="",
 style=None)` (a style the document has: a new one lacks List Bullet and List Number, below), `add_table(rows, cols, style=None)`, `doc.add_page_break()`, `p.insert_paragraph_before(text, style=None)`
-(an insert: it retires every handle), `run.bold` / `italic` / `underline`, `run.add_break(WD_BREAK.PAGE)`,
+(an insert: it retires every `Run`), `run.bold` / `italic` / `underline`, `run.add_break(WD_BREAK.PAGE)`,
 `font.highlight_color = WD_COLOR_INDEX.YELLOW` (`oxoffice.docx.enum.text`), `font.color.type == MSO_COLOR_TYPE.RGB`
 (`oxoffice.docx.enum.dml`), `doc.custom_properties["k"] = v` (and `del`, `in`, `[k].value`, iteration), `WD_SECTION` and `WD_ORIENT` (alias
 `WD_ORIENTATION`, `oxoffice.docx.enum.section`), and a binary stream for `Document(f)`, `save(f)` and `add_picture(f)`. These
@@ -79,9 +79,15 @@ retires:
 | formatting setters (font, paragraph format, style, alignment, numbering, cell width and shading, table style, borders), the document defaults (`set_default_paragraph_format`), `run.add_tab()`, `run.add_break()`, `add_bookmark`, `add_style`, `set_style`, page setup (`update_section`, `doc.section(i).margin_top = ...`), properties, saving, rendering, reading | nothing |
 | `Run.text = ...` | story items |
 | `replace_xml` on a paragraph, run, table or cell | the handles inside that element (its own handle stays valid) |
-| appends: `add_paragraph`, `add_table`, `paragraph.add_run`, `add_hyperlink`, `paragraph.text = ...`, `cell.text = ...`, `add_footnote`, `add_endnote`, `add_chart`, a header's or footer's `add_paragraph` (which also retires the `HeaderFooter` handles) | every `Run` handle and story items; paragraphs, tables, rows, cells and `doc.section(i)` stay valid |
-| `table.add_row()`, `table.remove_row(i)` | the same, and that table's rows and cells (the `Table` stays valid) |
-| everything else: `add_heading_hyperlink`, `insert_paragraph`, `insert_table`, `add_bullet_list_item`, `add_numbered_list_item`, `run.add_field`, `run.remove()`, `cell.add_paragraph`, `clone_row`, `insert_column`, `delete_column`, `set_cell_grid_span`, `cell.merge`, every replacement (`try_replace_text`, `replace_all`, `replace_all_regex`, `replace_text`, `replace_text_at`), comments, `remove_content`, `remove_content_range`, `pop_content`, `move_content`, `clone_content`, `split_run`, `set_story_text`, `add_picture`, `insert_html`, `set_header`, `set_footer`, accepting or rejecting revisions, the font table (`embed_font`, `set_font`, `remove_font`, `remove_embedded_font`, their `_at` twins, the embedding flags) | every handle |
+| an edit of one paragraph: `paragraph.text = ...`, `paragraph.replace_text`, `paragraph.add_run`, `add_hyperlink`, `split_run`, `run.add_field`, `run.add_picture`, `run.remove()` | the runs of that paragraph and story items |
+| an edit of one cell: `cell.add_paragraph`, `cell.add_table`, `cell.add_picture`, `cell.replace_text` | what that cell holds and story items |
+| blocks: `add_paragraph`, `add_table`, `insert_paragraph`, `insert_table`, `add_bullet_list_item`, `add_numbered_list_item`, `doc.add_picture`, `add_chart`, `insert_html`, `remove_content`, `remove_content_range`, `pop_content`, `move_content`, `clone_content`; `cell.text = ...`, `add_footnote`, `add_endnote`, a header's or footer's `add_paragraph` (which also retires the `HeaderFooter` handles) | every `Run` handle and story items, and what was removed; paragraphs, tables, rows, cells and `doc.section(i)` stay valid |
+| rows, columns, merges: `table.add_row()`, `remove_row(i)`, `clone_row`, `insert_column`, `delete_column`, `set_cell_grid_span`, `cell.merge`, `cell.split` | the same, and that table's rows and cells (the `Table` stays valid) |
+| `set_header`, `set_footer` | `doc.section(i)` and the `HeaderFooter` handles |
+| everything else: replacements in the whole document (`try_replace_text`, `replace_all`, `replace_all_regex`, `replace_text_at`), comments, `add_heading_hyperlink`, `insert_document`, `set_story_text`, accepting or rejecting revisions, the font table (`embed_font`, `set_font`, `remove_font`, `remove_embedded_font`, their `_at` twins, the embedding flags) | take every handle as retired |
+
+This is for paragraphs and tables directly in the body, with no tracked changes being recorded: inside a content
+control, a nested table, a header or a note, or under `doc.track_changes`, an edit may retire more.
 
 Re-navigate from `doc` after an edit (`doc.paragraphs[i].runs[j]`, `doc.tables[t].cell(r, c)`,
 `doc.section(i).header`, `doc.story_items`): `doc.paragraphs[2].runs[0].font.bold = True` always works, a run
@@ -98,26 +104,26 @@ handle after an edit pays one pass over the document, and a cell of a nested tab
 A setter reached through a cell's paragraph or run (`alignment`, `style`, `paragraph_format`, `runs[k].font.*`) and a
 cell property setter (`width`, `vertical_alignment`, `shading`, `set_border`, `set_margins`) edit the cell in place: they
 cost the same in any row, whatever the body around the table and the size of `styles.xml`, so a table fills cell by
-cell in a time linear in its cells. `cell.text` and a cell paragraph's `text` cost what a body `p.text` costs, which
-still grows with the body (Edit costs, below). In a cell inside a content control, a paragraph or run
-setter still costs a time that grows with the cell's place and the body: for bulk formatting of such tables, write
-each table's cell properties with one `table.replace_xml(xml)` (its `table.xml` edited as a string).
+cell in a time linear in its cells. `cell.text` costs the same whatever the body (Edit costs, below). In a cell inside
+a content control, a paragraph or run setter still costs a time that grows with the cell's place and the body: for bulk
+formatting of such tables, write each table's cell properties with one `table.replace_xml(xml)` (its `table.xml` edited
+as a string).
 
 ## Edit costs
 
-An edit still costs a little more in a larger body (`oxoffice limitations docx --json`, id docx-edit-cost-grows): at 1000
-paragraphs as Google Docs writes them, `insert_paragraph`, `add_paragraph` and `remove_content` take about 10 ms a
-call, `p.text` 27 ms, `run.text` 0.14 s, the replacements in one paragraph, cell or story item 0.17 s and
-`add_picture` 0.24 s. Calls made once per document cost more: `move_comment` 2 s, `add_heading_hyperlink` 1.6 s,
-`move_content` and internal hyperlinks about 1 s, the section and page calls 0.5 to 0.7 s. A large `styles.xml`
-costs nothing per edit. So:
+An edit of a paragraph, a block or a table directly in the body costs the same in a long document as in a short one.
+In a document of 1000 paragraphs that oxoffice wrote, after a first edit that reads the document once (about 30 ms):
+under 1 ms a call to add, insert, move, copy or remove a block, set `p.text` or `run.text`, replace in one paragraph or
+add a picture, and about 3 ms for a row or `cell.replace_text`. What still grows with the document
+(`oxoffice limitations docx --json`, id docx-edit-cost-grows):
 
-- Make many replacements in one call: `doc.replace_all([(old, new, n), ...])`, or for replacements alone
+- A call that searches the whole document (`try_replace_text`, `replace_all`, `add_comment_on_text`): 5 to 25 ms each at
+  1000 paragraphs. Make many replacements in one call: `doc.replace_all([(old, new, n), ...])`, or
   `oxoffice docx replace F --map pairs.json -o OUT` (one call, every pair with its count).
-- Make many other edits in a document built aside, which is small, then insert it with one `insert_document`: a
-  new `oxoffice.docx.Document()`, or a copy of the target (`oxoffice.docx.Document.from_bytes(doc.to_bytes())`)
-  emptied by one `remove_content_range(start, end)` to start from its styles.
-- Where the runs' formatting does not matter, one `p.text` per paragraph costs less than a `run.text` on each run.
+- `run.text`, `run.bold`, `p.text` and `p.add_run` inside a table cell: milliseconds in most documents, up to seconds in a
+  long one where an element of the body declares its own XML namespace. Set the whole cell with `cell.text`, or write
+  its XML with `cell.replace_xml`.
+- A table inside another table or a content control: write the outer table once with `table.replace_xml(xml)`.
 - The form operations (`validate_form`, `fill_form`, `reset_form`, `protect_form`) check the whole document on each
   call, so pass every rule and assignment in one call (legacy form fields are written in place, content controls
   too).

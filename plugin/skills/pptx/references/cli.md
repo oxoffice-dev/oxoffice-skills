@@ -8,7 +8,7 @@ numbers on the command line are one-based.
 
 | Commands | An existing output |
 |---|---|
-| `replace`, `comment add/reply/resolve/remove`, `slide add/duplicate/remove/move/hide/show/import`, `notes set`, `meta set`, `font embed/remove/settings`, `sign` (`-o` required) | refused, exit 1, "output already exists", the input included |
+| `replace`, `comment add/reply/resolve/remove/convert`, `slide add/duplicate/remove/move/hide/show/import`, `notes set`, `meta set`, `font embed/remove/settings`, `sign` (`-o` required) | refused, exit 1, "output already exists", the input included |
 | `render` (into `-o DIR`), `convert`, `thumbnail`, `footer` | refused the same way; `--force` replaces an existing output, never the input. Render into a new, empty folder each time |
 
 **Passwords.** A password-protected deck is opened by every command that reads one when `OXOFFICE_PASSWORD` is set
@@ -77,6 +77,8 @@ oxoffice pptx comment add F --slide N --author NAME [--initials I] --text T --da
 oxoffice pptx comment reply F --id ID --author NAME --text T --date RFC3339 -o OUT [--json]
 oxoffice pptx comment resolve F --id ID -o OUT [--json]
 oxoffice pptx comment remove F --id ID -o OUT [--json]   # a thread with its replies, or one reply
+oxoffice pptx comment convert --classic F -o OUT [--json]     # every comment, for Google Slides; prints what each one lost
+oxoffice pptx check --target google-slides F [--json]         # what Google Slides drops or shows differently
 ```
 Comments are anchored on the slide (Python's `slide.add_comment(..., shape_id=)` anchors one on a shape). The
 author is reused by name or added to the author list. Ids are the GUIDs shown by `comment list --json`.

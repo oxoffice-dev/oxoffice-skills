@@ -425,6 +425,26 @@ written = {c.ref: c for c in Workbook("comments.xlsx").sheet("Budget").comments}
 assert written["E12"].text == "Checked against the signed budget." and written["F4"].replies[0].author == "Bob"
 ```
 
+Google Sheets saves a thread of an `.xlsx` as a note in a text form of its own (written by hand here). oxoffice reads
+it as the thread it was; `repair_threads` gives it back to Excel.
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook("budget.xlsx")
+wb.sheet("Budget").add_note("E4", "Google", "======\nAnn    (2026-11-23 09:10:00)\nIs 3 right?\n------\nBob    (2026-11-23 10:00:00)\nYes, three.")
+wb.save("google-saved.xlsx")
+wb = Workbook("google-saved.xlsx")
+thread = {c.ref: c for c in wb.sheet("Budget").comments}["E4"]
+assert (thread.kind, thread.author, [r.text for r in thread.replies]) == ("thread", "Ann", ["Yes, three."])
+assert wb.repair_threads() == 1 and wb.repair_threads() == 0      # the notes D6 and E12 stay notes
+wb.save("repaired.xlsx")
+```
+
+```bash
+ox xlsx repair-threads google-saved.xlsx -o repaired-cli.xlsx
+ox xlsx comments repaired-cli.xlsx --sheet Budget
+```
+
 ## Hyperlinks, rich text, grid lines, tab colour, page setup
 
 ```bash
@@ -546,6 +566,60 @@ except XlsxError as error:
     print("refused:", error)
 ```
 
+## Copy rows, tile a style, read styles compactly (0.14.0)
+
+`ledger.xlsx` is the budget on one sheet, `Ledger`, with a list validation on H4:H11, a conditional format on E4:E11 and
+rows 4 to 11 at 18 points, and a running balance in column I.
+
+```bash
+ox xlsx copy-rows ledger.xlsx 11 --to 12 --sheet Ledger -o copy-cli.xlsx              # a copy of row 11, inserted below it
+ox xlsx copy-rows ledger.xlsx 3:12 --to 15 --formats-only --sheet Ledger -o formats-cli.xlsx
+cat > copy.json <<'JSON'
+[{"sheet": "Ledger", "copy_rows": "4:5", "to": "6"},
+ {"conditional_format": "A4:A5", "rule": "expression", "formula": "$B4=\"Build\"", "stop_if_true": true, "style": {"fill": "E2EFDA"}}]
+JSON
+ox xlsx edit ledger.xlsx --map copy.json -o copy-map.xlsx
+ox xlsx cells ledger.xlsx A3:D4 --sheet Ledger --json --compact > compact.json        # one cell per line, the style flat
+ox xlsx render ledger.xlsx --sheet Ledger --pages 1 --dpi 60 --locale fr-FR -o pages-fr   # 61 647,00 and 06/02/2026
+ox xlsx convert ledger.xlsx -t pdf --sheet Ledger --locale de-DE -o ledger-de.pdf
+```
+
+```python
+import json
+from oxoffice.xlsx import Workbook
+wb = Workbook("ledger.xlsx")
+ws = wb.sheet("Ledger")
+ws.copy_rows("5:6", to="12")                          # inserted before row 12: formulas shift, styles, heights, rules follow
+assert ws.cell("E12").formula == "C12*D12" and ws.cell("E13").formula == "C13*D13" and ws.cell("A12").value == "Soil samples"
+assert ws.cell("E14").formula == "SUM(E4:E11)"        # the Total row moved to 14: a sum that ended on row 11 is not widened
+assert [v.range for v in ws.validations] == ["H4:H13"] and [c.range for c in ws.conditional_formats] == ["E4:E13"]   # one rule over rows 4-13
+assert [r.height for r in ws.row_dimensions if r.row in (11, 12)] == [18.0, 18.0]            # the copies kept their 18 points (0-based rows)
+ws.copy_rows("4", to="20", insert=False)              # written over row 20: whole rows replaced
+assert ws.cell("A20").value == "Survey of the river bank" and ws.cell("E20").formula == "C20*D20"
+ws.copy_rows("3:4", to="25", contents=False)          # formats only: no value or formula in the new rows
+assert ws.cell("A25").value is None and ws.cell("A25").style.font.bold and ws.cell("D26").number_format == "#,##0.00"
+ws.copy_style("A3:C3", "E30:J31")                     # a range tiles: the same shape or a whole multiple
+assert ws.cell("H30").style.font.bold and ws.cell("H31").style.fill.foreground.rgb == "D9E1F2"
+ws.add_conditional_format("A4:A11", "expression", formula='$B4="Build"', fill="E2EFDA", border_bottom="thin", stop_if_true=True)
+wb.save("copied.xlsx")
+check = Workbook("copied.xlsx").sheet("Ledger")
+rule = [c for c in check.conditional_formats if c.rule == "expression"][-1]
+assert rule.stop_if_true and rule.style["border_bottom"] == "thin"                           # the border reads back too
+copy = Workbook("copy-cli.xlsx").sheet("Ledger")
+assert copy.cell("A11").value == copy.cell("A12").value == "Site cleanup" and copy.cell("I12").formula == "I11+E12"
+assert copy.cell("E13").formula == "SUM(E4:E11)"        # the copy is below the last line: the sum is not widened
+formats = Workbook("formats-cli.xlsx").sheet("Ledger")
+assert formats.cell("A15").value is None and formats.cell("A15").style.font.bold and formats.cell("E15").formula is None   # formats only: rows 15-24 are empty
+assert Workbook("copy-map.xlsx").sheet("Ledger").cell("A6").value == "Survey of the river bank"
+compact = [json.loads(line.strip().rstrip(",")) for line in open("compact.json", encoding="utf-8") if line.strip().startswith('{"ref"')]
+assert compact[0]["style"] == {"bold": True, "border": "thin", "fill": "D9E1F2", "font_name": "Calibri", "font_size": 11.0}
+header = ws.cell("A3").style.to_dict(compact=True)    # the same dict in Python; to_dict() is the nested record of --json
+assert header == compact[0]["style"] and header["bold"] and set(ws.cell("A3").style.to_dict()) >= {"font", "fill", "border"}
+ws.set_style("A30:C30", **header)                     # the compact record goes back through set_style
+assert Workbook("ledger.xlsx").to_pdf(locale="fr-FR") != Workbook("ledger.xlsx").to_pdf(locale="en-US")
+assert open("pages-fr/ledger_page1.png", "rb").read(4) == b"\x89PNG" and open("ledger-de.pdf", "rb").read(4) == b"%PDF"
+```
+
 ## Merge, group, freeze, filter, sort, autofit, widths
 
 ```bash
@@ -602,6 +676,49 @@ changes = diff("budget.xlsx", "qty.xlsx")
 assert {(c.ref, c.kind) for c in changes.cells if c.kind == "value"} >= {("C4", "value"), ("E4", "value")}
 assert changes and changes.summary.cells > 0 and not diff("budget.xlsx", "budget.xlsx")
 assert "C4" in changes.to_json()
+```
+
+## The keys of the JSON outputs
+
+What an agent parses: the address of a cell is `ref`, a style is nested, a diff lists cells, rows and sheets.
+
+```bash
+ox xlsx cells budget.xlsx A3:E4 --sheet Budget --json > keys-cells.json
+ox xlsx inspect budget.xlsx --json > keys-inspect.json
+ox xlsx insert-rows budget.xlsx 12 --sheet Budget -o keys-rows.xlsx
+ox xlsx diff budget.xlsx keys-rows.xlsx --json > keys-diff.json
+ox xlsx grid ledger.xlsx --sheet Ledger --json > keys-grid.json
+ox xlsx render ledger.xlsx --sheet Ledger --pages 1 --dpi 40 -o keys-pages --json > keys-render.json
+```
+
+```python
+import json
+load = lambda name: json.load(open(name, encoding="utf-8"))
+cells = load("keys-cells.json")
+assert set(cells) == {"cells", "merged", "name", "range", "schema", "sheet"}
+header, total = cells["cells"][0], cells["cells"][-1]
+assert header["ref"] == "A3" and header["value"] == "Item" and total["ref"] == "E4" and total["formula"] == "C4*D4"
+assert set(header["style"]) == {"alignment", "border", "fill", "font", "number_format", "protection", "style_name"}
+assert header["style"]["font"]["bold"] is True and header["style"]["fill"]["foreground"]["rgb"] == "D9E1F2"
+assert header["style"]["border"]["bottom"]["style"] == "thin" and header["style"]["alignment"]["horizontal"] == "general"
+sheet = load("keys-inspect.json")["sheets"][0]
+assert (sheet["name"], sheet["used_range"], set(sheet["objects"])) == (
+    "Budget", "A1:H12", {"conditional_formats", "hyperlinks", "tables", "validations"})
+diff = load("keys-diff.json")
+assert set(diff) == {"cells", "comments", "merges", "rows", "schema", "sheets", "summary"}
+assert diff["rows"] == [{"count": 1, "first": 12, "kind": "rows_inserted", "sheet": "Budget"}]
+assert diff["cells"] == [] and diff["summary"]["rows"] == 1 and diff["summary"]["truncated"] is False   # the rows below are not changes
+grid = load("keys-grid.json")["sheets"][0]
+assert (grid["name"], grid["rows"][0]["row"], grid["rows"][0]["height"]) == ("Ledger", 4, 18.0)   # rows count from 1 here
+assert load("keys-render.json")["outputs"][0]["path"].endswith("ledger_page1.png")
+from oxoffice.xlsx import Workbook
+ledger = Workbook("ledger.xlsx").sheet("Ledger")
+assert ledger.row_dimensions[0].row == 3 and ledger.cell("A3").style.fill.foreground.rgb == "D9E1F2"   # from 0 in Python
+assert ledger.cell("A4").style.fill.foreground is None                                                # no fill: None
+try:
+    ledger.cell("A3").style["font"]
+except TypeError as error:
+    print("a Style is an object:", error)
 ```
 
 ## Render to PDF and PNG

@@ -198,6 +198,10 @@ assert works.text == "Works: EUR 188,000" and works.font.size is not None
 with zipfile.ZipFile(p / "c3.pptx") as z:
     thread = b"".join(z.read(n) for n in z.namelist() if n.startswith("ppt/comments/"))
 assert b"Source for the costs?" in thread and b"Framework rates, 2025." in thread and b'status="resolved"' in thread
+with zipfile.ZipFile(p / "c3-google.pptx") as z:
+    classic = b"".join(z.read(n) for n in z.namelist() if n.startswith("ppt/comments/"))
+    assert not any("modernComment" in n for n in z.namelist())
+assert b"p:cmLst" in classic and b"Source for the costs?" in classic and b"Framework rates, 2025." in classic
 assert (p / "deck.pdf").read_bytes()[:5] == b"%PDF-"
 assert (p / "thumb.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 slides = json.loads((p / "deck.json").read_text())["slides"]
@@ -323,6 +327,10 @@ assert list(orders.tables) == ["Orders"] and orders.tables["Orders"].totalsRowCo
 assert orders["C5"].value == "=SUBTOTAL(109,Orders[Amount])"
 comments = read("comments.xlsx")["Budget"]
 assert comments["E12"].comment.text.endswith("signed budget.") and comments["D6"].comment.author == "Ada"
+for name in ("repaired.xlsx", "repaired-cli.xlsx"):      # a thread for Excel again, its note copy in Google's form
+    with zipfile.ZipFile(x / name) as z:
+        assert any(n.startswith("xl/threadedComments/") for n in z.namelist())
+    assert read(name)["Budget"]["E4"].comment.text.startswith("======") and read(name)["Budget"]["D6"].comment.author == "Ada"
 assert read("note-edited.xlsx")["Budget"]["D6"].comment.text == "Quote valid until April."
 assert "A13:D13" in [str(r) for r in read("merged-cells.xlsx")["Budget"].merged_cells.ranges]
 assert read("frozen.xlsx")["Budget"].freeze_panes == "B4" and read("grouped.xlsx")["Budget"].row_dimensions[4].outlineLevel == 1
@@ -368,4 +376,59 @@ for name, password, cell in (("locked.xlsx", "correct horse", "D5"), ("relocked.
         raise AssertionError(f"{name} opened with a wrong password")
     except oxoffice.xlsx.XlsxError:
         pass
+# the core calls of the xlsx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+r = WORK / "xlsx-skill"
+open_ledger = lambda name: oxoffice.xlsx.Workbook(r / name).sheet("Ledger")
+core = oxoffice.xlsx.Workbook(r / "core.xlsx").sheet("Budget")
+assert core.cell("E14").formula == "SUM(E4:E10)" and core.cell("E14").value == 56221.0 and core.cell("A5").value == "Deck design"   # rows 5-6 gone, a copy of row 4 at 6, the sum follows
+assert core.cell("A6").value == "Survey of the river bank" and core.cell("E6").formula == "C6*D6"          # copy_rows: a copy with its formula moved
+row = open_ledger("ledger-row.xlsx")
+assert row.values("A11:H12")[1][:4] == ["Bridge lighting", "Build", 2.0, 1200.0] and row.cell("E12").formula == "C12*D12" and row.cell("E12").value == 2400.0
+assert row.cell("G12").value == "044" and row.cell("F12").text == "2026-07-03" and row.cell("A11").value == "Site cleanup"      # the last line stays
+assert row.cell("E12").style.number_format == row.cell("E11").style.number_format == "#,##0.00"      # the formats of the row copied
+assert [(v.range, v.type) for v in row.validations] == [("H4:H12", "list")]                         # the rules cover the copy
+assert [c.range for c in row.conditional_formats] == ["E4:E12"]
+assert [row.cell(f"I{k}").formula for k in (4, 5, 11, 12)] == ["E4", "I4+E5", "I10+E11", "I11+E12"]  # the running balance follows, below
+assert row.cell("I12").value == row.cell("I11").value + 2400.0 == 64047.0
+assert (row.cell("C13").formula, row.cell("E13").formula, row.cell("E13").value) == ("SUM(C4:C12)", "SUM(E4:E12)", 64047.0)   # the totals widened
+assert {rd.row for rd in row.row_dimensions} == set(range(3, 12))                                     # 0-based rows 4-12 keep 18 points
+block = open_ledger("ledger-block.xlsx")
+assert [v.range for v in block.validations] == ["H4:H11 H16:H23"] and [c.range for c in block.conditional_formats] == ["E4:E11 E16:E23"]
+assert block.cell("E16").formula == "C16*D16" and block.cell("E24").formula == "SUM(E16:E23)" and block.cell("G16").value == "007"
+assert block.cell("A15").style.fill.foreground.rgb == "D9E1F2" and block.cell("F16").text == "2026-02-06"
+assert sorted((rd.row, rd.height) for rd in block.row_dimensions if rd.row > 12) == [(k, 18.0) for k in range(15, 23)]
+assert block.cell("E26").formula == 'SUMIFS(E16:E23,B16:B23,"Build")' and block.cell("E26").value == 13846.0
+compact = [json.loads(line.strip().rstrip(",")) for line in (r / "_block04.log").read_text().splitlines() if line.strip().startswith('{"ref"')]
+assert [c["ref"] for c in compact][:3] == ["A3", "B3", "C3"] and compact[0]["style"] == {
+    "bold": True, "border": "thin", "fill": "D9E1F2", "font_name": "Calibri", "font_size": 11.0}   # one cell per line, the style flat
+assert all(None not in c.values() and None not in c["style"].values() for c in compact)              # no null keys
+log = (r / "_block05.log").read_text()
+assert "A3 General {'bold': True, 'border': 'thin', 'fill': 'D9E1F2', 'font_name': 'Calibri', 'font_size': 11.0}" in log
+assert "D4 #,##0.00 {'font_name': 'Calibri', 'font_size': 11.0, 'number_format': '#,##0.00'}" in log
+assert open_ledger("ledger.xlsx").cell("C4").value == 3.0 and not (r / "ledger.new.xlsx").exists()   # replaced in place
+assert (r / "look" / "ledger.new_page1.png").read_bytes()[:4] == b"\x89PNG"
+# the core calls of the docx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+q = WORK / "docx-skill"
+body_texts = lambda name: [t.text for t in oxoffice.docx.Document.open(q / name).paragraphs]
+core = oxoffice.docx.Document.open(q / "core.docx")
+assert core.paragraphs[-1].text == "Done." and [c.text for c in core.comments] == ["Which reference?"]
+assert "Issue C, for review" in body_texts("edited.docx") and "Issue B, for review" not in body_texts("edited.docx")
+for name in ("replaced.docx", "replaced-py.docx"):
+    lines = body_texts(name)
+    assert "Issue C, for review" in lines and any("two points lower" in t for t in lines) and not any("three points lower" in t for t in lines), name
+assert (q / "look" / "edited_page1.png").read_bytes()[:4] == b"\x89PNG" and (q / "look-new" / "report.new_page1.png").exists()
+assert not (q / "report.new.docx").exists()                                                   # replaced in place
+assert any("two points lower" in t for t in body_texts("report.docx")) and not any("three points lower" in t for t in body_texts("report.docx"))
+# the core calls of the pptx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+k = WORK / "pptx-skill"
+slide_texts = lambda name: "\n".join(sh.text_frame.text for s in pptx.Presentation(k / name).slides for sh in s.shapes if sh.has_text_frame)
+assert "9 April 2025" in slide_texts("dated.pptx") and "EUR 236,000" in slide_texts("core.pptx")
+assert "eight weeks" in slide_texts("pass.pptx") and (k / "pass-slide4.png").read_bytes()[:4] == b"\x89PNG"
+blank = pptx.Presentation(k / "blank.pptx").slides
+assert len(blank) == len(pptx.Presentation(k / "core.pptx").slides) + 1 and len(blank[len(blank) - 1].shapes) == 0
+cards = pptx.Presentation(k / "cards.pptx").slides
+assert [sh.text_frame.text for sh in cards[3].shapes if sh.name == "Card"] == ["Option A", "Option B"]
+assert [sh.text_frame.text for sh in cards[2].shapes if sh.name == "Card"] == ["Option A"]
+assert not (k / "deck.new.pptx").exists() and "14 mm" in slide_texts("deck.pptx")                  # replaced in place
+assert (k / "look" / "dated_slide1.png").exists() and (k / "look" / "deck.new_slide3.png").exists()
 print("every example output as described")

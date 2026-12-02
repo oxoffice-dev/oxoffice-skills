@@ -150,7 +150,7 @@ doc.save("restructured.docx")
 ```
 
 Several neighbouring blocks go in one edit with `doc.remove_content_range(start, end)` (body indices, `end`
-excluded): each `remove_content` call costs a pass over the document.
+excluded).
 
 ## Bold one phrase inside a run
 
@@ -485,6 +485,54 @@ doc.add_paragraph("Filled from the template.")
 doc.save("from-template.docx")
 with zipfile.ZipFile("from-template.docx") as z:
     assert b"wordprocessingml.document.main+xml" in z.read("[Content_Types].xml")
+```
+
+## The keys of the JSON outputs
+
+What an agent parses: the text of a paragraph, where a table cell sits, what a counted replacement and a diff return.
+
+```bash
+ox docx replace report.docx -p "Issue B" -v "Issue C" --expect 2 -o keys-issue.docx --json > keys-replace.json
+ox docx diff report.docx keys-issue.docx --json > keys-diff.json
+ox docx diff report.docx report.docx --json --exit-code > keys-same.json      # exit 0: no difference
+ox docx count report.docx "Issue B" --json > keys-count.json
+ox docx inspect --json report.docx > keys-inspect.json
+ox docx validate --json report.docx > keys-validate.json
+```
+
+```python
+import json
+import oxoffice.docx
+from oxoffice.docx import ReplacementCountError
+load = lambda name: json.load(open(name, encoding="utf-8"))
+replace = load("keys-replace.json")
+assert [(p["placeholder"], p["expected"], p["count"]) for p in replace["pairs"]] == [("Issue B", 2, 2)] and replace["total_count"] == 2
+diff = load("keys-diff.json")
+assert (diff["changed"], diff["added"], diff["removed"]) == (2, 0, 0)
+assert {(d["change"], d["story"], d["location_a"]) for d in diff["differences"]} == {
+    ("changed", "body", "4"), ("changed", "header", "header default, section 1, paragraph 1")}
+assert diff["differences"][0]["text_a"].startswith("Issue B") and diff["differences"][0]["text_b"].startswith("Issue C")
+assert load("keys-same.json")["differences"] == [] and load("keys-count.json")["counts"] == {"body": 1, "header": 1}
+inspect = load("keys-inspect.json")
+assert {"word_count", "page_count", "paragraphs", "tables", "styles_used", "metadata", "pictures"} <= set(inspect)
+assert load("keys-validate.json") == {"errors": [], "file": "report.docx", "schema": 1, "valid": True, "warnings": []}
+text = json.load(open("report.json", encoding="utf-8"))
+first = text["paragraphs"][0]
+assert {"text", "style", "body_index", "path", "numbering", "runs"} == set(first) and first["path"] == []
+assert {"index", "text", "formatting"} == set(first["runs"][0])
+cell = next(p for p in text["paragraphs"] if any(step["kind"] == "cell" for step in p["path"]))
+assert [step["kind"] for step in cell["path"]][:3] == ["row", "cell", "paragraph"]   # a table cell: a row step, a cell step, the paragraph
+assert {"kind", "owner_index", "part_name", "items"} == set(text["stories"][0])
+doc = oxoffice.docx.Document.open("report.docx")
+counts = doc.replace_all([("Issue B", "Issue C", 2), ("three points lower", "two points lower", 1)])
+assert counts == (2, 1)                                                           # one count per pair
+try:
+    doc.replace_all([("Issue C", "Issue D", 5)])                                    # the document now holds two
+except ReplacementCountError as error:
+    print("refused, nothing changed:", error)
+else:
+    raise SystemExit("a wrong count did not raise")
+assert doc.validate().is_valid
 ```
 
 ## A new document with its own styles, a numbered list and properties

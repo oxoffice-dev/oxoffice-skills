@@ -10,7 +10,7 @@ Ranges: `B3`, `A1:C10`, `A:C` (whole columns, clipped to the used range), `2:5`.
 
 | Commands | An existing output |
 |---|---|
-| every writing command (`new`, `set`, `edit`, `import-csv`, `comment`, `sheet`, `insert-rows` and the other row and column commands, `merge`, `unmerge`, `rows`, `columns`, `outline`, `panes`, `filter`, `sort`; `-o` required), `calc -o`, `csv` (`-o` optional: stdout without it), `convert` | refused, exit 1, "output already exists ... (pass --force to replace it)"; `--force` replaces an existing output, never the input ("output is the input file") |
+| every writing command (`new`, `set`, `edit`, `import-csv`, `comment`, `sheet`, `repair-threads`, `insert-rows`, `copy-rows` and the other row and column commands, `merge`, `unmerge`, `rows`, `columns`, `outline`, `panes`, `filter`, `sort`; `-o` required), `calc -o`, `csv` (`-o` optional: stdout without it), `convert` | refused, exit 1, "output already exists ... (pass --force to replace it)"; `--force` replaces an existing output, never the input ("output is the input file") |
 
 Every writing command saves the extension it is given as the workbook class (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`)
 and does not check it against the input: write `.xlsx` for a `.xlsx` input. `--json` prints what was done
@@ -29,7 +29,7 @@ then shows an error).
 | `oxoffice xlsx text --markdown [--sheet S]... F` | `## NAME` and one table per sheet, headed by the column letters, each row led by its number: every value keeps its address. `\|` is escaped, line breaks are `<br>`, chart and dialog sheets are headed without a table |
 | `oxoffice xlsx text --json [--sheet S]... F` | `{"date1904", "recalculation_needed", "schema", "sheets": [{"sheet" (from 1), "name", "kind", "state", "used_range", "merged", "comments", "cells": [{"ref", "text", "type" (`text`, `number`, `boolean`, `error`), "value" (a number, a date as its serial), "formula" and `"stale"` when it is a formula}]}]}`; only cells that hold something |
 | `oxoffice xlsx csv [--sheet S] [--raw] [--delimiter C\|tab] [--bom] [-o OUT] F` | one sheet from A1 to the end of its used range: CRLF line ends, RFC 4180 quoting; the displayed texts, or `--raw` the stored values (shortest number, dates as serials, `TRUE` / `FALSE`, error codes) |
-| `oxoffice xlsx cells [--sheet S] [--json] [--styled] F RANGE` | the cells that hold something, `REF<TAB>text<TAB>=formula`; `--styled` adds the cells the sheet writes with a style and no value (a bordered empty body; whole rows and columns are then clipped to `used_range_including_styled`; a styled row or column is not a cell: `grid` lists it). `--json`: `{"name", "sheet", "range", "merged", "cells": [...]}`, each cell with `ref`, `type`, `value`, `text`, `formula` (as Excel displays it), `stored_formula` (`_xlfn.XLOOKUP(...)`), `formula_kind` (`shared`, `array`, `data_table`, null), `array_range`, `stale`, `number_format` and the resolved `style` (`font`, `fill`, `border`, `alignment`, `protection`, colours as `rgb` with their source), `hyperlink` (`range`, `target`, `location`, `tooltip`, `display`, or null) and, on a rich text cell only, `runs` (`text`, `font`, `family`, `charset`, `scheme`) |
+| `oxoffice xlsx cells [--sheet S] [--json [--compact]] [--styled] F RANGE` | the cells that hold something, `REF<TAB>text<TAB>=formula`; `--styled` adds the cells the sheet writes with a style and no value (a bordered empty body; whole rows and columns are then clipped to `used_range_including_styled`; a styled row or column is not a cell: `grid` lists it). `--json`: `{"name", "sheet", "range", "merged", "cells": [...]}`, each cell with `ref`, `type`, `value`, `text`, `formula` (as Excel displays it), `stored_formula` (`_xlfn.XLOOKUP(...)`), `formula_kind` (`shared`, `array`, `data_table`, null), `array_range`, `stale`, `number_format` and the resolved `style` (`font`, `fill`, `border`, `alignment`, `protection`, colours as `rgb` with their source), `hyperlink` (`range`, `target`, `location`, `tooltip`, `display`, or null) and, on a rich text cell only, `runs` (`text`, `font`, `family`, `charset`, `scheme`). `--compact` (with `--json`): one cell per line, no key that is null, `style` one flat object of the parts that differ from the default, under the `set_style` keywords (see Output shapes) |
 | `oxoffice xlsx comments [--sheet S]... [--json] F` | notes and comment threads: `Sheet!REF (note\|thread) Author: text`, replies indented. `--json`: per sheet `comments` with `ref`, `kind`, `author`, `date` (threads only), `text`, `resolved`, `replies` |
 | `oxoffice xlsx grid [--sheet S]... [--json] F` | per sheet the default column width and row height, each column run's width (characters), each row's height (points) and outline level, and the hidden rows, each hidden `by filter` (what `SUBTOTAL` 1 to 11 leave out) or `by manual`. What the file stores: nothing is measured |
 | `oxoffice xlsx names [--json] F`, `tables [--json] F` | defined names with their scope and formula; tables with sheet, range and columns |
@@ -84,7 +84,8 @@ nothing. Each entry does one thing:
 | `{"range": "A1:F1", "style": {"bold": true, "fill": "FFFF00"}}` | changes the parts given: `bold`, `italic`, `underline`, `strike`, `font_name`, `font_size`, `font_color` (`auto`), `fill` (`none`), `border` (`thin`, `medium`, `thick`, `double`, `none`: the four sides), `border_color`, one side `border_left`, `border_right`, `border_top`, `border_bottom` and `border_diagonal` (with `_color`; `border_diagonal_up`, `border_diagonal_down`), `horizontal`, `vertical`, `wrap_text`, `shrink_to_fit`, `indent` (0 to 250), `text_rotation` (0 to 180, or 255 for vertical text), `reading_order` (0, 1, 2), `number_format`, `font_vertical_align` (`superscript`, `subscript`, `baseline`), `locked`, `hidden`, `reset` (a list of `font`, `fill`, `border`, `alignment`, `protection`, `number_format`: whole parts back to the workbook's first cell format, before the other keys are written) |
 | `{"range": "C2:C8", "number_format": "0.00"}` | a number format code (`yyyy-mm-dd`, `#,##0.00`, `0%`) |
 | `{"range": "A20:B30", "clear": "contents"}` | `contents`, `formats` or `all` |
-| `{"copy_style": "Template!A1", "to": "B2:B10"}` | gives the cells of `to` (a range, `C:E`, `2:5`) the whole style of one cell, of this sheet or of another (`Template!A1`, `'My Sheet'!A1`): the same record, no value touched, merges and conditional formats not copied; a cell of another workbook is refused |
+| `{"copy_style": "Template!A1", "to": "B2:B10"}` | gives the cells of `to` (a range, `C:E`, `2:5`) the whole style of one cell, of this sheet or of another (`Template!A1`, `'My Sheet'!A1`): the same record, no value touched, merges and conditional formats not copied; a cell of another workbook is refused. `copy_style` may be a range (`"A5:H5"`): `to` is then a range of the same shape or a whole multiple of it, and the pattern tiles |
+| `{"copy_rows": "5:9", "to": "20"}` (`"insert": false`, `"contents": false`) | copies whole rows as a block, as `oxoffice xlsx copy-rows` below |
 | `{"add_sheet": "Summary"}` | a sheet after the others; it becomes the sheet of the entries after it |
 | `{"columns": "A:C", "width": 20}` | widths in characters (above 0, at most 255) |
 | `{"rows": "2:5", "height": 30}` | heights in points (at most 409.5) |
@@ -112,7 +113,7 @@ The same map takes the entries below. Each acts on the sheet of the entry.
 | `{"define_name": "Rate", "refers_to": "Budget!$B$15", "scope": "Budget"}`, `{"remove_name": "Rate"}`, `{"rename_name": "Rate", "to": "Tax"}` | defined names (a workbook name without `scope`); formulas follow a rename |
 | `{"add_table": "Costs", "range": "A3:H11", "style": "TableStyleMedium2", "totals_row": true}`, `{"resize_table": "Costs", "range": "A3:H20"}`, `{"rename_table": "Costs", "to": "Spend"}`, `{"rename_table_column": "Costs", "from": "Qty", "to": "Units"}`, `{"table_style": "Costs", "style": null}`, `{"set_totals_row": "Costs", "on": false}`, `{"remove_table": "Costs"}` | tables: the first row of the range holds the column names (plain text, unique); the totals row goes under the range (`Total`, then a `SUBTOTAL`), so that row must be free; `remove_table` keeps the cells |
 | `{"validation": "H4:H11", "type": "list", "value": "Open,Done"}`, `{"validation": "C4:C11", "type": "whole", "between": [0, 500], "error_message": "..."}`, `{"remove_validation": "C4:C11"}` | data validation; `type`: `whole`, `decimal`, `list` (`"a,b,c"` or `"=$D$1:$D$5"`), `date`, `time`, `textLength`, `custom`; `operator`, `value`, `value2`, `allow_blank`, `dropdown`, `error_style`, `input_title`, `input_message`, `error_title`, `error_message` |
-| `{"conditional_format": "E4:E11", "rule": "cellIs", "operator": "greaterThan", "value": "10000", "style": {"bold": true, "fill": "FFC7CE"}}`, `{"remove_conditional_format": "E4:E11", "priority": 2}` | `rule`: `cellIs`, `expression` (`formula`), `containsText`, `notContainsText`, `beginsWith`, `endsWith` (`text`), `duplicateValues`, `uniqueValues`, `top10` (`rank`, `percent`, `bottom`), `aboveAverage` (`below`), `colorScale` (`colors`), `dataBar` (`color`), `iconSet` (`icons`); scales, bars and icon sets take `thresholds` of `threshold_type` (`num`, `percent`, `percentile`, `formula`): one per colour, two for a bar (`["min", 0, "max"]`, `[0, 1]`); a style has no font name, size, alignment or diagonal; a border takes one side with its colour (`border_bottom`, `border_bottom_color`) |
+| `{"conditional_format": "E4:E11", "rule": "cellIs", "operator": "greaterThan", "value": "10000", "style": {"bold": true, "fill": "FFC7CE"}}`, `{"remove_conditional_format": "E4:E11", "priority": 2}` | `rule`: `cellIs`, `expression` (`formula`), `containsText`, `notContainsText`, `beginsWith`, `endsWith` (`text`), `duplicateValues`, `uniqueValues`, `top10` (`rank`, `percent`, `bottom`), `aboveAverage` (`below`), `colorScale` (`colors`), `dataBar` (`color`), `iconSet` (`icons`); scales, bars and icon sets take `thresholds` of `threshold_type` (`num`, `percent`, `percentile`, `formula`): one per colour, two for a bar (`["min", 0, "max"]`, `[0, 1]`); a style has no font name, size, alignment or diagonal; a border takes one side with its colour (`border_bottom`, `border_bottom_color`); `"stop_if_true": true` is Excel's "Stop If True" (refused on a scale, a bar or an icon set) |
 | `{"comment": "B2", "text": "Check", "author": "Ann"}` (a note; `"thread": true`, `"at": "2026-11-23 09:10"` for a thread; `"width"`, `"height"` in points size its box), `{"reply": "B2", "text": "...", "author": "Bob"}`, `{"edit_comment": "B2", "text": "..."}`, `{"resolve": "B2", "resolved": false}`, `{"remove_comment": "B2"}`, `{"remove_reply": "B2", "index": 0}` | notes and threads |
 | `{"hyperlink": "B2", "target": "mailto:ann@example.org", "tooltip": "Write to Ann"}`, `{"hyperlink": "B2:C2", "location": "Sheet2!A1", "display": "Totals"}`, `{"remove_hyperlink": "B2"}` | links: `target` is an address outside the workbook, as the file stores it (no scheme added), `location` a place of the workbook (`Sheet2!A1`, a name), both a place of another file; a link on exactly the same cells is replaced; the cells' text and look stay |
 | `{"show_gridlines": false}`, `{"tab_color": "1F77B4"}` (`null` removes it), `{"page_setup": {"paper_size": 9, "orientation": "landscape", "scale": 80}}`, `{"page_setup": {"fit_to_width": 1, "fit_to_height": 0}}` | the sheet's look and print setup: `paper_size` is an id (1 Letter, 9 A4), `orientation` `portrait`, `landscape` or `default`, `scale` 10 to 400 or a fit to that many pages across and down (0: as many as it takes), never both; margins and breaks stay read only |
@@ -150,6 +151,7 @@ oxoffice xlsx sheet F rename OLD NEW -o OUT               # also remove NAME, sh
 oxoffice xlsx sheet F move NAME --to 3 -o OUT
 oxoffice xlsx sheet F hide NAME --very -o OUT             # --very: not even listed by Excel's Unhide
 oxoffice xlsx insert-rows F 5:6 [--sheet S] -o OUT        # also delete-rows
+oxoffice xlsx copy-rows F 5:9 --to 20 [--sheet S] [--overwrite] [--formats-only] [--json] -o OUT
 oxoffice xlsx insert-columns F C:D [--sheet S] -o OUT     # also delete-columns
 oxoffice xlsx merge F A1:D1 [--across] [--sheet S] -o OUT     # also unmerge F RANGE
 oxoffice xlsx rows F 3:8 group -o OUT                         # also hide show ungroup collapse expand reset level N height H autofit; columns: width W
@@ -175,21 +177,29 @@ oxoffice xlsx filter F clear C -o OUT                          # without COL: ev
 oxoffice xlsx filter F where C --gt 100 --and --lt 500 -o OUT  # --header TEXT instead of C; --values a,b [--blanks]; --equals --not-equals --ge --le --begins --ends --contains --or
 oxoffice xlsx sort F A1:F20 --header --by C:desc --by name=Region -o OUT     # or --table T, --filter instead of a range; --case-sensitive
 oxoffice xlsx comment F add B2 "Checked" --author Ann -o OUT   # also thread, reply, edit, resolve, reopen, remove; --at "2026-11-23 09:10"; --width 300 --height 150 (points)
+oxoffice xlsx repair-threads F -o OUT [--json]                 # after a save by Excel or Google Sheets: threads both show
 ```
 
 A filter hides the rows that do not pass in the same call; editing a cell does not change them until `filter F
 reapply`. A sort and `filter where` calculate first when the values are not known current; they refuse only a formula with an unknown function, or a workbook in manual calculation. A sort key is fine after any edit. A sort moves the cells of a
 row with their formulas written as if copied, notes and styles; a range is sorted exactly as given. `comment add` is
 a note, `thread` a threaded comment (dated by the clock unless `--at`), `edit` changes a note's text or a thread's
-first comment, `remove` a note or a whole thread.
+first comment, `remove` a note or a whole thread. `--at` is UTC. `repair-threads` changes no comment's text, author
+or date; a workbook with nothing to repair is written all the same, with `"repaired": 0`.
 
 ## Rendering
 
 ```bash
-oxoffice xlsx convert F -t pdf [-o OUT.pdf] [--sheet S]... [--date 2026-11-28] [--font-dir D] [--bundled-fonts-only] [--system-fonts]
-oxoffice xlsx convert F -t png [-o OUT.png] [--pages 1,3-5] [--dpi 150] [--transparent]      # also jpeg, tiff
-oxoffice xlsx render F -o DIR [--pages 1,3-5] [--format png] [--dpi 150]                      # one file per page: DIR/NAME_page1.png
+oxoffice xlsx convert F -t pdf [-o OUT.pdf] [--sheet S]... [--locale fr-FR] [--date 2026-11-28] [--font-dir D] [--bundled-fonts-only] [--system-fonts]
+oxoffice xlsx convert F -t png [-o OUT.png] [--sheet S]... [--pages 1,3-5] [--dpi 150] [--transparent]      # also jpeg [--quality 90], tiff
+oxoffice xlsx render F -o DIR [--sheet S]... [--locale fr-FR] [--pages 1,3-5] [--format png|jpeg|tiff] [--quality 90] [--dpi 150] [--transparent] [--font-dir D] [--bundled-fonts-only] [--system-fonts] [--date 2026-11-28] [--json]
+                                                                                              # one file per page: DIR/NAME_page1.png
 ```
+
+`--sheet NAME|N` (repeatable) prints only that sheet, on `convert` and `render` alike: without it every visible sheet
+is rendered, one image per page. `--locale` (en-US by default; en-GB, fr-FR, de-DE, es-ES, it-IT, nl-NL, pt-PT, pt-BR) draws the numbers and
+dates as a machine set to that language shows them: decimal and group separators, short dates, month and day names;
+`text`, `csv`, `cells` and `cell.text` stay en-US. `--json` lists `outputs` (`path`, `pages`, `bytes`), `format`, `dpi`.
 
 Every visible sheet prints, one after the other, as Excel's own export does: its print area, else its used range, on
 its own paper and margins, at its page setup's scale or fit to pages, with automatic page breaks. A multi-page image writes `OUT_001.png`,
@@ -203,6 +213,56 @@ one it holds or the one Excel makes up; rows without a height are fitted, also u
 writes one); notes print after the sheet's pages when its page setup says `cell_comments` `atEnd` (read only), and
 `asDisplayed` draws none and says how many; a colour emoji is a missing glyph, named in a diagnostic, and the PDF is still
 written. Right-to-left text of a cell is shaped (joined letters, visual order) and a sheet set right to left is mirrored, column A on the right. Diagnostics (an approximated feature, a formula drawn with a stale value) go to stderr. The render is oxoffice's, not Excel's: look at the PNG.
+
+## Output shapes
+
+What an agent parses. Every `--json` carries `"schema": 1`; keys are listed, values are as the name says. Checked
+against the release by `tests/check_outputs.py`.
+
+- `cells --json F RANGE`: `{"name", "sheet" (from 1), "range", "merged": [ranges], "cells": [...]}`. A cell is
+  `{"ref", "type", "value", "text", "formula", "stored_formula", "formula_kind", "array_range", "stale",
+  "number_format", "hyperlink", "style"}`: **the address is `ref`**, not `address`. `style` is
+  `{"font": {"name", "size", "bold", "italic", "strike", "underline", "vertical_align", "color"}, "fill": {"type",
+  "pattern", "foreground", "background"}, "border": {"left", "right", "top", "bottom", "diagonal": {"style",
+  "color"}, "diagonal_up", "diagonal_down"}, "alignment": {"horizontal", "vertical", "wrap_text", "shrink_to_fit",
+  "indent", "text_rotation", "reading_order"}, "number_format", "protection": {"locked", "hidden"}, "style_name"}`;
+  a colour is `{"rgb", "source", "index", "tint"}` or null.
+  `cells --json --compact` prints `{"cells": [one object per line], "merged", "name", "range", "schema", "sheet"}`
+  where a cell holds only the keys that say something (`ref`, `type`, `value`, `text`, `style`, `formula`...) and
+  `style` is flat, under the `set_style` keywords, only the parts that differ from the default: `font_name`,
+  `font_size`, `bold`, `italic`, `underline`, `strike`, `font_color`, `fill` (`RRGGBB`), `number_format`,
+  `horizontal`, `vertical`, `indent`, `wrap_text`, `border` with `border_color` (four alike sides) or `border_left`...
+  `border_bottom` with `border_<side>_color`, `locked`, `hidden`; what `set_style` cannot write is under its own
+  key: `fill_pattern` (with `fill_pattern_color`, `fill_pattern_background`), `fill_gradient`, `underline_style`,
+  `style_name`. `ws.set_style(range, **record)` writes the compact record back without those keys; Python
+  `cell.style.to_dict(compact=True)` gives it, `to_dict()` the nested record. In Python the same is `cell.style.font.size`,
+  `.font.bold`, `.fill.foreground.rgb` (`foreground` is `None` without a fill), `.border.bottom.style`,
+  `.alignment.horizontal`, `.number_format`: `Style` is an object, `style["font"]` raises `TypeError`.
+- `text --json F`: `{"sheets": [{"sheet", "name", "kind", "state", "used_range", "merged", "comments", "cells":
+  [{"ref", "text", "type", "value", "formula", "stale"}]}], "date1904", "recalculation_needed"}`.
+- `inspect --json F`: `{"file", "class", "date1904", "active_sheet", "recalculation_needed", "metadata",
+  "app_properties", "custom_properties", "names", "sheets": [{"sheet" (from 1), "name", "kind", "state",
+  "used_range", "used_range_including_styled", "show_gridlines", "tab_color", "page_setup", "objects":
+  {"tables", "validations", "conditional_formats", "hyperlinks"}}]}`. A validation lists `range`, `type`,
+  `operator`, `value`, `value2`, the allow and show flags and the messages; a conditional format `range`, `rule`,
+  `priority`, the rule's parameters and `style` (the parts it sets).
+- `diff --json OLD NEW`: `{"sheets": [{"sheet", "kind", "old", "new"}], "cells": [{"sheet", "ref", "kind", "old",
+  "new", "recalculated", "old_formula", "new_formula"}], "rows": [{"sheet", "kind", "first", "count"}], "comments":
+  [{"sheet", "ref", "kind", "old", "new", "author", "date"}], "merges": [{"sheet", "range", "kind"}], "summary":
+  {"sheets", "cells", "comments", "merges", "rows", "recalculated", "truncated"}}`. A cell `kind` is `value`,
+  `formula`, `added` or `removed`; a row `kind` is `rows_inserted` or `rows_removed` (`first` from 1); a sheet
+  `kind` is `added`, `removed`, `renamed`, `moved` or `state`. Empty lists and a zero summary mean no
+  difference; `--exit-code` gives exit 1 then.
+- `calc --json F`: `{"checked", "computed", "differences": [{"sheet", "cell", "formula", "cached", "computed"}], "skipped": [{"sheet", "cell", "reason"}],
+  "cycles", "output"}`.
+- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "default_row_height", ...},
+  "columns": [{"first", "last" (letters), "width", "stored_width", "hidden", "outline_level", ...}], "rows":
+  [{"row" (from 1), "last", "height", "hidden", "hidden_by", "outline_level", ...}], "panes": {"type", "top_left",
+  "rows", "columns"}}]}`. Only rows that set a height, a state or a level are listed.
+- `comments --json F`: `{"sheets": [{"sheet", "name", "comments": [{"ref", "kind", "author", "date", "text",
+  "resolved", "replies"}]}]}`. `repair-threads --json`: `{"operation", "output", "repaired"}`. `tables --json F`: `{"tables": [{"name", "sheet", "range", "style", "header_row",
+  "totals_row", "columns": [{"name", "formula", "total"}]}]}`. `names --json F`: `{"names": [{"name", "refers_to",
+  "scope", "hidden", "comment"}]}`.
 
 ## Known limits
 

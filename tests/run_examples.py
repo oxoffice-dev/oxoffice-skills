@@ -1,6 +1,8 @@
 """Run every block of each skill's references/examples.md in one fresh folder per skill that starts with the files of
-make_fixtures.py. Every block is ```python or ```bash, indented or not; any other fence (another language, none, or
-~~~) fails the run, as does a file with no block. Python blocks run as `oxpy -c BLOCK`, bash blocks with `eval`, both
+make_fixtures.py, then the blocks of the `## Core calls` and `## Recipes` sections of its SKILL.md and of its references/recipes.md
+(a skill without them has none), in order, in a second fresh folder (WORK/<skill>-skill: a recipe may replace its input file, as the
+one that updates a file in place does). Every block is ```python or ```bash, indented or not; any other fence (another
+language, none, or ~~~) fails the run, as does a file with no block. Python blocks run as `oxpy -c BLOCK`, bash blocks with `eval`, both
 under `bash -euo pipefail`, with what the skills' Setup defines: the shell functions `ox` (the oxoffice command) and
 `oxpy` (a Python that imports oxoffice), SKILL (the skill's folder) and PYTHONPATH (its scripts). Each block's code
 and output go to WORK/<skill>/_blockNN.log.
@@ -32,7 +34,7 @@ import textwrap
 import time
 from pathlib import Path
 
-FIXTURES = ("report.docx", "deck.pptx", "budget.xlsx", "Aileron-Regular.ttf", "photo.png")
+FIXTURES = ("report.docx", "deck.pptx", "budget.xlsx", "ledger.xlsx", "Aileron-Regular.ttf", "photo.png")
 TIMEOUT = 600   # seconds a block may take
 # A file a block reads or writes, as the block spells it: a name with one of these extensions, with or without
 # f-string fields or a glob. The module names are not files.
@@ -128,6 +130,27 @@ def at_once(name, blocks, work, env, setup, jobs):
     return sum(not ok for ok in state.values())
 
 
+def fenced_blocks(text):
+    """(language, code) of each fenced block of `text`, and the fences that cannot run (another language, none, ~~~,
+    one closed at another indent)."""
+    fenced = re.findall(r"^([ \t]*)```(\S*)\n(.*?)^\1```[ \t]*$", text, re.S | re.M)
+    blocks = [(lang, textwrap.dedent(code)) for _, lang, code in fenced]
+    others = sorted({lang or "(no language)" for lang, _ in blocks if lang not in ("python", "bash")})
+    others += ["~~~"] if re.search(r"^[ \t]*~~~", text, re.M) else []
+    if len(re.findall(r"^[ \t]*```", text, re.M)) != 2 * len(fenced):
+        others += ["unpaired fence"]
+    return blocks, others
+
+
+def skill_blocks(skill):
+    """The text that runs besides examples.md: the `## Core calls` and `## Recipes` sections of SKILL.md, each up to
+    the next `## ` heading, then the whole of references/recipes.md when there is one."""
+    text = (skill / "SKILL.md").read_text().replace("\r\n", "\n")
+    sections = [m.group(2) for m in re.finditer(r"^## (Core calls|Recipes)\n(.*?)(?=^## |\Z)", text, re.S | re.M)]
+    recipes = skill / "references" / "recipes.md"
+    return "\n".join(sections) + ("\n" + recipes.read_text().replace("\r\n", "\n") if recipes.exists() else "")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--skills", type=Path, required=True, help="the plugin's skills folder")
@@ -141,12 +164,7 @@ def main() -> int:
     for name in args.names:
         skill = (args.skills / name).resolve()
         text = (skill / "references" / "examples.md").read_text().replace("\r\n", "\n")
-        fenced = re.findall(r"^([ \t]*)```(\S*)\n(.*?)^\1```[ \t]*$", text, re.S | re.M)
-        blocks = [(lang, textwrap.dedent(code)) for _, lang, code in fenced]
-        others = sorted({lang or "(no language)" for lang, _ in blocks if lang not in ("python", "bash")})
-        others += ["~~~"] if re.search(r"^[ \t]*~~~", text, re.M) else []
-        if len(re.findall(r"^[ \t]*```", text, re.M)) != 2 * len(fenced):   # a fence closed at another indent
-            others += ["unpaired fence"]
+        blocks, others = fenced_blocks(text)
         if not blocks or others:
             print(f"{name}: {len(blocks)} blocks, fences that do not run: {others or 'none'}")
             failed += 1
@@ -173,6 +191,20 @@ def main() -> int:
             missed = in_order(name, blocks, work, env, setup)
         failed += missed
         print(f"{name}: {len(blocks)} blocks in {time.monotonic() - t0:.0f} s")
+        # the core calls of SKILL.md and the recipes, in order, in a folder of their own
+        sections = skill_blocks(skill)
+        if not sections.strip():
+            continue
+        own, others = fenced_blocks(sections)
+        if not own or others:
+            print(f"{name}-skill: {len(own)} blocks, fences that do not run: {others or 'none'}")
+            failed += 1
+            continue
+        work = args.work / f"{name}-skill"
+        prepare(work, args.fixtures)
+        t0 = time.monotonic()
+        failed += in_order(f"{name}-skill", own, work, env, setup)
+        print(f"{name}-skill: {len(own)} blocks in {time.monotonic() - t0:.0f} s")
     print(f"failed: {failed}")
     return 1 if failed else 0
 
