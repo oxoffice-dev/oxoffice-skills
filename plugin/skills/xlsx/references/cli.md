@@ -10,7 +10,7 @@ Ranges: `B3`, `A1:C10`, `A:C` (whole columns, clipped to the used range), `2:5`.
 
 | Commands | An existing output |
 |---|---|
-| every writing command (`new`, `set`, `edit`, `import-csv`, `comment`, `sheet`, `insert-rows`, `copy-rows` and the other row and column commands, `merge`, `unmerge`, `rows`, `columns`, `outline`, `panes`, `filter`, `sort`; `-o` required), `calc -o`, `csv` (`-o` optional: stdout without it), `convert` | refused, exit 1, "output already exists ... (pass --force to replace it)"; `--force` replaces an existing output, never the input ("output is the input file") |
+| every writing command (`new`, `set`, `edit`, `import-csv`, `comment`, `sheet`, `repair-threads`, `insert-rows`, `copy-rows` and the other row and column commands, `merge`, `unmerge`, `rows`, `columns`, `outline`, `panes`, `filter`, `sort`; `-o` required), `calc -o`, `csv` (`-o` optional: stdout without it), `convert` | refused, exit 1, "output already exists ... (pass --force to replace it)"; `--force` replaces an existing output, never the input ("output is the input file") |
 
 Every writing command saves the extension it is given as the workbook class (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`)
 and does not check it against the input: write `.xlsx` for a `.xlsx` input. `--json` prints what was done
@@ -177,13 +177,15 @@ oxoffice xlsx filter F clear C -o OUT                          # without COL: ev
 oxoffice xlsx filter F where C --gt 100 --and --lt 500 -o OUT  # --header TEXT instead of C; --values a,b [--blanks]; --equals --not-equals --ge --le --begins --ends --contains --or
 oxoffice xlsx sort F A1:F20 --header --by C:desc --by name=Region -o OUT     # or --table T, --filter instead of a range; --case-sensitive
 oxoffice xlsx comment F add B2 "Checked" --author Ann -o OUT   # also thread, reply, edit, resolve, reopen, remove; --at "2026-11-23 09:10"; --width 300 --height 150 (points)
+oxoffice xlsx repair-threads F -o OUT [--json]                 # after a save by Excel or Google Sheets: threads both show
 ```
 
 A filter hides the rows that do not pass in the same call; editing a cell does not change them until `filter F
 reapply`. A sort and `filter where` calculate first when the values are not known current; they refuse only a formula with an unknown function, or a workbook in manual calculation. A sort key is fine after any edit. A sort moves the cells of a
 row with their formulas written as if copied, notes and styles; a range is sorted exactly as given. `comment add` is
 a note, `thread` a threaded comment (dated by the clock unless `--at`), `edit` changes a note's text or a thread's
-first comment, `remove` a note or a whole thread.
+first comment, `remove` a note or a whole thread. `--at` is UTC. `repair-threads` changes no comment's text, author
+or date; a workbook with nothing to repair is written all the same, with `"repaired": 0`.
 
 ## Rendering
 
@@ -258,7 +260,7 @@ against the release by `tests/check_outputs.py`.
   [{"row" (from 1), "last", "height", "hidden", "hidden_by", "outline_level", ...}], "panes": {"type", "top_left",
   "rows", "columns"}}]}`. Only rows that set a height, a state or a level are listed.
 - `comments --json F`: `{"sheets": [{"sheet", "name", "comments": [{"ref", "kind", "author", "date", "text",
-  "resolved", "replies"}]}]}`. `tables --json F`: `{"tables": [{"name", "sheet", "range", "style", "header_row",
+  "resolved", "replies"}]}]}`. `repair-threads --json`: `{"operation", "output", "repaired"}`. `tables --json F`: `{"tables": [{"name", "sheet", "range", "style", "header_row",
   "totals_row", "columns": [{"name", "formula", "total"}]}]}`. `names --json F`: `{"names": [{"name", "refers_to",
   "scope", "hidden", "comment"}]}`.
 

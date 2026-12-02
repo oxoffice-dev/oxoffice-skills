@@ -87,7 +87,11 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 7. **Edit in place; never rebuild a workbook.** Loading and saving with openpyxl or pandas (`to_excel`) drops what
    they do not model (sparklines, icon sets, slicers, shapes, every cached value); oxoffice keeps it. Hidden sheets
    are real sheets (`wb.sheets`, `state`).
-8. **Read a range, not the whole book, when it is large**: `inspect` first, then `cells F RANGE --sheet S`,
+8. **Comments of an `.xlsx` that people also open in Google Sheets**: a discussion is a thread (`ws.add_thread`,
+   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: before
+   handing back a file either one saved, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
+   (`references/operations.md`, "Comments in Excel and Google Sheets").
+9. **Read a range, not the whole book, when it is large**: `inspect` first, then `cells F RANGE --sheet S`,
    `ws.values(range)`; `grid` and `render` take `--sheet` too.
 
 ## Recipes

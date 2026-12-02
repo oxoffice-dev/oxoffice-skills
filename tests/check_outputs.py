@@ -198,6 +198,10 @@ assert works.text == "Works: EUR 188,000" and works.font.size is not None
 with zipfile.ZipFile(p / "c3.pptx") as z:
     thread = b"".join(z.read(n) for n in z.namelist() if n.startswith("ppt/comments/"))
 assert b"Source for the costs?" in thread and b"Framework rates, 2025." in thread and b'status="resolved"' in thread
+with zipfile.ZipFile(p / "c3-google.pptx") as z:
+    classic = b"".join(z.read(n) for n in z.namelist() if n.startswith("ppt/comments/"))
+    assert not any("modernComment" in n for n in z.namelist())
+assert b"p:cmLst" in classic and b"Source for the costs?" in classic and b"Framework rates, 2025." in classic
 assert (p / "deck.pdf").read_bytes()[:5] == b"%PDF-"
 assert (p / "thumb.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 slides = json.loads((p / "deck.json").read_text())["slides"]
@@ -323,6 +327,10 @@ assert list(orders.tables) == ["Orders"] and orders.tables["Orders"].totalsRowCo
 assert orders["C5"].value == "=SUBTOTAL(109,Orders[Amount])"
 comments = read("comments.xlsx")["Budget"]
 assert comments["E12"].comment.text.endswith("signed budget.") and comments["D6"].comment.author == "Ada"
+for name in ("repaired.xlsx", "repaired-cli.xlsx"):      # a thread for Excel again, its note copy in Google's form
+    with zipfile.ZipFile(x / name) as z:
+        assert any(n.startswith("xl/threadedComments/") for n in z.namelist())
+    assert read(name)["Budget"]["E4"].comment.text.startswith("======") and read(name)["Budget"]["D6"].comment.author == "Ada"
 assert read("note-edited.xlsx")["Budget"]["D6"].comment.text == "Quote valid until April."
 assert "A13:D13" in [str(r) for r in read("merged-cells.xlsx")["Budget"].merged_cells.ranges]
 assert read("frozen.xlsx")["Budget"].freeze_panes == "B4" and read("grouped.xlsx")["Budget"].row_dimensions[4].outlineLevel == 1

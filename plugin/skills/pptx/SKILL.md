@@ -76,7 +76,7 @@ Tasks beyond these: `references/operations.md` (the table: CLI, Python, notes fo
    these calls, and each render, lays out the whole deck: make every edit of a pass, then check once (Recipes).
 6. **The deck will be opened elsewhere** (PowerPoint, Google Slides, Keynote, LibreOffice): edit in place,
    keep placeholders and layouts, never rebuild a deck to change it; a new round of corrections opens the last file
-   saved. Google Slides shows some things differently (comments, EMF pictures): `references/interop.md`.
+   saved. For Google Slides, `ox pptx check --target google-slides F` first (Recipes).
 7. **Embed a font only when its licence allows embedding** (OFL, Apache 2.0, CC0; a commercial one often does
    not: `fsType` bit 0x0002). `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your
    statement, oxoffice checks nothing. Unsure: do not embed, tell the user.
@@ -92,8 +92,9 @@ Code in `references/recipes.md`, run by CI on `deck.pptx`.
   more; `text_layout()` only when the line breaks matter; the touched slides rendered in one call.
 - **A blank slide**: `prs.slides.add_slide(next(lay for lay in prs.slide_layouts if lay.name == "Blank"))`; a deck
   without a Blank layout: add on another layout and remove its placeholders.
-- **Before Google Slides**: `references/interop.md` lists what it shows differently (comments oxoffice writes,
-  and what to check: EMF pictures, equations, picture effects); tell the user in one line, or replace it.
+- **Before Google Slides**: `ox pptx check --target google-slides F` lists what it drops or shows differently
+  (comments, equations, soft edges, glow, artistic effects). It shows none of the comments oxoffice writes until
+  `ox pptx comment convert --classic F -o OUT`. Tell the user the rest in one line (`references/interop.md`).
 - **Update the user's deck in place**, only when they ask for that file (rule 1): open the last file saved, save to
   `NAME.new.pptx`, `ox pptx diff`, `ox pptx validate`, `ox pptx render --slide N`, look, then `mv`.
 

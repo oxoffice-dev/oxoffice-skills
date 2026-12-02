@@ -425,6 +425,26 @@ written = {c.ref: c for c in Workbook("comments.xlsx").sheet("Budget").comments}
 assert written["E12"].text == "Checked against the signed budget." and written["F4"].replies[0].author == "Bob"
 ```
 
+Google Sheets saves a thread of an `.xlsx` as a note in a text form of its own (written by hand here). oxoffice reads
+it as the thread it was; `repair_threads` gives it back to Excel.
+
+```python
+from oxoffice.xlsx import Workbook
+wb = Workbook("budget.xlsx")
+wb.sheet("Budget").add_note("E4", "Google", "======\nAnn    (2026-11-23 09:10:00)\nIs 3 right?\n------\nBob    (2026-11-23 10:00:00)\nYes, three.")
+wb.save("google-saved.xlsx")
+wb = Workbook("google-saved.xlsx")
+thread = {c.ref: c for c in wb.sheet("Budget").comments}["E4"]
+assert (thread.kind, thread.author, [r.text for r in thread.replies]) == ("thread", "Ann", ["Yes, three."])
+assert wb.repair_threads() == 1 and wb.repair_threads() == 0      # the notes D6 and E12 stay notes
+wb.save("repaired.xlsx")
+```
+
+```bash
+ox xlsx repair-threads google-saved.xlsx -o repaired-cli.xlsx
+ox xlsx comments repaired-cli.xlsx --sheet Budget
+```
+
 ## Hyperlinks, rich text, grid lines, tab colour, page setup
 
 ```bash

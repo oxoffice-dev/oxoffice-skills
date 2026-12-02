@@ -5,16 +5,16 @@ line to the user what the application they named will show differently.
 
 ## Google Slides
 
-- **Comments** (seen): only classic comments (`ppt/comments/comment1.xml`, PowerPoint 2007 to 2019) are shown.
-  oxoffice writes modern comments (`ppt/comments/modernComment_*.xml`, PowerPoint 365), which Google Slides does not
-  show: put the remarks in the speaker notes, or list them in the reply.
+`ox pptx check --target google-slides F [--json]` (`prs.compatibility_report("google-slides")`) lists what it drops or
+shows differently in the deck, each with its slide, shape and a hint. Only what was seen in Google Slides is listed:
 
-To check, not confirmed yet (`ox pptx shapes --json` and the raw XML of the slides show them):
-
-- **EMF and WMF pictures** may not show: a PNG of them instead (`shape.replace_image(file)` keeps the position,
-  size and crop).
-- **Equations** (PowerPoint's equation editor) may show as their fallback picture, not editable.
-- **Picture effects** (soft edges, glow, reflection, artistic effects) may be dropped.
+- **Comments**: Google Slides shows classic comments only (PowerPoint 2007 to 2019); oxoffice, as PowerPoint 365, writes
+  modern ones. Comment as usual, then convert the copy that goes to Google: `ox pptx comment convert --classic F -o OUT`
+  or `prs.convert_comments("classic")`, last, since classic comments can no longer be answered, resolved or edited by
+  oxoffice. A resolved thread becomes open and an anchor on a shape becomes a position: each loss is listed.
+- **Equations**: shown as their fallback picture, not editable; one without a fallback is not shown.
+- **Soft edges, glow, artistic effects** of pictures and shapes: dropped. Reflection and outer shadow are kept.
+- **EMF and WMF pictures** are shown (simple ones were tried): nothing to replace.
 
 ## PowerPoint for Mac
 

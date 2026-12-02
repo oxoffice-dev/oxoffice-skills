@@ -273,6 +273,8 @@ ID=$(ox pptx comment list --json c1.pptx | oxpy -c 'import json,sys; print(json.
 ox pptx comment reply c1.pptx --id "$ID" --author "Author" --text "Framework rates, 2025." --date 2026-09-27T12:05:00Z -o c2.pptx
 ox pptx comment resolve c2.pptx --id "$ID" -o c3.pptx
 ox pptx comment list c3.pptx
+ox pptx check --target google-slides c3.pptx                      # modern comments: not shown there
+ox pptx comment convert --classic c3.pptx -o c3-google.pptx       # the copy for Google Slides
 ```
 
 ## Shape links, slide jumps, a comment on a shape
