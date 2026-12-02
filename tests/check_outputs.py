@@ -426,6 +426,9 @@ assert "9 April 2025" in slide_texts("dated.pptx") and "EUR 236,000" in slide_te
 assert "eight weeks" in slide_texts("pass.pptx") and (k / "pass-slide4.png").read_bytes()[:4] == b"\x89PNG"
 blank = pptx.Presentation(k / "blank.pptx").slides
 assert len(blank) == len(pptx.Presentation(k / "core.pptx").slides) + 1 and len(blank[len(blank) - 1].shapes) == 0
+cards = pptx.Presentation(k / "cards.pptx").slides
+assert [sh.text_frame.text for sh in cards[3].shapes if sh.name == "Card"] == ["Option A", "Option B"]
+assert [sh.text_frame.text for sh in cards[2].shapes if sh.name == "Card"] == ["Option A"]
 assert not (k / "deck.new.pptx").exists() and "14 mm" in slide_texts("deck.pptx")                  # replaced in place
 assert (k / "look" / "dated_slide1.png").exists() and (k / "look" / "deck.new_slide3.png").exists()
 print("every example output as described")

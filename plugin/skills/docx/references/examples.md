@@ -150,7 +150,7 @@ doc.save("restructured.docx")
 ```
 
 Several neighbouring blocks go in one edit with `doc.remove_content_range(start, end)` (body indices, `end`
-excluded): each `remove_content` call costs a pass over the document.
+excluded).
 
 ## Bold one phrase inside a run
 

@@ -58,9 +58,10 @@ Keys of `text`, `inspect`, `diff`, `replace`, `count`, `validate`: `references/c
    refuse an existing output (`render`, `convert`: `--force`, never for their input). Render into a new folder.
 2. **Every edit declares its expected count**, all or nothing: `doc.replace_all([(old, new, n), ...])` and
    `oxoffice docx replace ... --expect N` (`--map`) also refuse text left out of their reach (`references/cli.md`).
-3. **Re-fetch handles after an edit.** Formatting setters and page setup keep them; appends (`add_paragraph`,
-   `add_run`, `p.text = ...`) retire every `Run` and story item; inserts, removals, row and column edits,
-   replacements, pictures, comments and font edits retire every handle: the next use raises `StaleElementError`.
+3. **Re-fetch handles after an edit.** Formatting setters and page setup keep them; an edit of one paragraph
+   (`p.text = ...`, `add_run`, `p.replace_text`) retires its runs; adding, moving or removing a block every `Run`; row,
+   column and merge edits also that table's rows and cells; replacements in the whole document, comments and font
+   edits every handle: the next use raises `StaleElementError`.
    Re-navigate from `doc` (`doc.paragraphs[i].runs[j]`, `doc.section(i).header`; `references/python-api.md`, "Handles").
 4. **Know which index an API takes** (`references/python-api.md`, "Three index spaces"): the body index
    (`find_content_index`, `insert_paragraph`, `remove_content`, `split_run`, `RunPosition`, `oxoffice docx comment

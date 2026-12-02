@@ -72,8 +72,9 @@ Tasks beyond these: `references/operations.md` (the table: CLI, Python, notes fo
    (`shape_type == MSO_SHAPE_TYPE.GROUP`, value 6). `slide.shapes.walk()` gives `(depth, shape)` for all of them.
 5. **Check the fit after any text change**: `oxoffice pptx fit F` (exit 1 when a frame overflows, with the font scale
    it needs, or cannot be assessed: `cannot-assess`; table cells, layouts and notes too, the whole deck always) or `prs.text_layout()` (the slides' text frames) reports every
-   frame whose text overflows, with oxoffice's own line breaks; then render the slide and look at it. Each of
-   these calls, and each render, lays out the whole deck: make every edit of a pass, then check once (Recipes).
+   frame whose text overflows, with oxoffice's own line breaks; then render the slide and look at it. Render and
+   measure the slides touched, not the deck: `render --slide N`, `prs.render_slides(slides=[...])` and
+   `prs.text_layout(slides=[...])` cost those slides only (Recipes).
 6. **The deck will be opened elsewhere** (PowerPoint, Google Slides, Keynote, LibreOffice): edit in place,
    keep placeholders and layouts, never rebuild a deck to change it; a new round of corrections opens the last file
    saved. For Google Slides, `ox pptx check --target google-slides F` first (Recipes).
@@ -89,9 +90,11 @@ Tasks beyond these: `references/operations.md` (the table: CLI, Python, notes fo
 Code in `references/recipes.md`, run by CI on `deck.pptx`.
 
 - **Check the fit once per pass**: every text edit first, one `prs.fit_report()`, fix what overflows, check once
-  more; `text_layout()` only when the line breaks matter; the touched slides rendered in one call.
+  more; `text_layout(slides=[...])` only when the line breaks matter; the touched slides rendered in one call.
 - **A blank slide**: `prs.slides.add_slide(next(lay for lay in prs.slide_layouts if lay.name == "Blank"))`; a deck
   without a Blank layout: add on another layout and remove its placeholders.
+- **One more card, label or picture like this one**: `slide.shapes.duplicate(shape, offset=(x, y))`, or
+  `target=other_slide`; never rebuild it property by property.
 - **Before Google Slides**: `ox pptx check --target google-slides F` lists what it drops or shows differently
   (comments, equations, soft edges, glow, artistic effects). It shows none of the comments oxoffice writes until
   `ox pptx comment convert --classic F -o OUT`. Tell the user the rest in one line (`references/interop.md`).
