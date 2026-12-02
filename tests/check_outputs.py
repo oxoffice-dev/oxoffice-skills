@@ -411,4 +411,13 @@ for name in ("replaced.docx", "replaced-py.docx"):
 assert (q / "look" / "edited_page1.png").read_bytes()[:4] == b"\x89PNG" and (q / "look-new" / "report.new_page1.png").exists()
 assert not (q / "report.new.docx").exists()                                                   # replaced in place
 assert any("two points lower" in t for t in body_texts("report.docx")) and not any("three points lower" in t for t in body_texts("report.docx"))
+# the core calls of the pptx SKILL.md and its recipes (references/recipes.md), run in a folder of their own
+k = WORK / "pptx-skill"
+slide_texts = lambda name: "\n".join(sh.text_frame.text for s in pptx.Presentation(k / name).slides for sh in s.shapes if sh.has_text_frame)
+assert "9 April 2025" in slide_texts("dated.pptx") and "EUR 236,000" in slide_texts("core.pptx")
+assert "eight weeks" in slide_texts("pass.pptx") and (k / "pass-slide4.png").read_bytes()[:4] == b"\x89PNG"
+blank = pptx.Presentation(k / "blank.pptx").slides
+assert len(blank) == len(pptx.Presentation(k / "core.pptx").slides) + 1 and len(blank[len(blank) - 1].shapes) == 0
+assert not (k / "deck.new.pptx").exists() and "14 mm" in slide_texts("deck.pptx")                  # replaced in place
+assert (k / "look" / "dated_slide1.png").exists() and (k / "look" / "deck.new_slide3.png").exists()
 print("every example output as described")

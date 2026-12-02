@@ -29,7 +29,8 @@ prs.save("pass.pptx")
 ```
 
 **A blank slide**: add it on the deck's own `Blank` layout, which has no placeholder; a deck without one takes a
-layout's placeholders, removed after.
+layout's placeholders, removed after. When `add_slide` raises on the footer ("footer geometry", "footer template"),
+duplicate a slide of the deck (`prs.slides.duplicate(slide)`) and remove its shapes instead, and report it.
 
 ```python
 import oxoffice.pptx
@@ -41,23 +42,6 @@ while [sh for sh in slide.shapes if sh.is_placeholder]:      # nothing to remove
     slide = prs.slides[len(prs.slides) - 1]                  # removing retires the handles: fetch again
 assert len(slide.shapes) == 0
 prs.save("blank.pptx")
-```
-
-**Before Google Slides.** A deck the user will open in Google Slides: list what it shows differently
-(`interop.md`), then tell the user in one line, or replace it (a PNG for an EMF picture, the notes for comments).
-
-```python
-import re, zipfile
-with zipfile.ZipFile("deck.pptx") as z:
-    names = z.namelist()
-    slides = {n: z.read(n).decode("utf-8") for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)}
-found = {
-    "EMF or WMF pictures": [n for n in names if n.lower().endswith((".emf", ".wmf"))],
-    "modern comments": [n for n in names if "modernComment" in n],
-    "equations": [n for n, x in slides.items() if "<a14:m" in x or "<m:oMath" in x],
-    "picture effects": [n for n, x in slides.items() if re.search(r"<a:(softEdge|glow|reflection)\b|<a14:imgEffect", x)],
-}
-print({k: v for k, v in found.items() if v} or "nothing Google Slides shows differently")
 ```
 
 **Update the user's deck in place**, only when they ask for that file. Each round of corrections opens the last

@@ -92,8 +92,8 @@ Code in `references/recipes.md`, run by CI on `deck.pptx`.
   more; `text_layout()` only when the line breaks matter; the touched slides rendered in one call.
 - **A blank slide**: `prs.slides.add_slide(next(lay for lay in prs.slide_layouts if lay.name == "Blank"))`; a deck
   without a Blank layout: add on another layout and remove its placeholders.
-- **Before Google Slides**: list what it shows differently (modern comments, EMF pictures, equations, picture
-  effects) and tell the user, or replace it.
+- **Before Google Slides**: `references/interop.md` lists what it shows differently (comments oxoffice writes,
+  and what to check: EMF pictures, equations, picture effects); tell the user in one line, or replace it.
 - **Update the user's deck in place**, only when they ask for that file (rule 1): open the last file saved, save to
   `NAME.new.pptx`, `ox pptx diff`, `ox pptx validate`, `ox pptx render --slide N`, look, then `mv`.
 
