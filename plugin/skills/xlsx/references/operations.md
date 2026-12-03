@@ -74,11 +74,8 @@ application keeps only its own when it saves the `.xlsx` (what each one loses: `
   `repair_threads`.
 - **A discussion is a thread**, not a note: `ws.add_thread(cell, author, text)`, then `ws.reply(cell, author,
   text)`; Google Sheets shows the authors of both.
-- **Resolved threads**: Google Sheets writes no resolved state: a thread resolved in Excel or by oxoffice shows as
-  open there, and one marked resolved in Google Sheets is left out of the file it saves. When the file must keep the
-  thread, reply in Google Sheets instead of resolving it, and resolve it with `ws.resolve(cell)` or in Excel.
-- What the other application already dropped (the authors of a thread typed in Excel then saved by Google Sheets, a
-  thread resolved in Google Sheets) does not come back.
+- **Resolving**: when the file must keep a thread, reply in Google Sheets instead of resolving it there, and
+  resolve it with `ws.resolve(cell)` or in Excel (why, and what neither application gives back: the limitation).
 
 ## When oxoffice cannot do a step
 
