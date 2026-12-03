@@ -1,6 +1,7 @@
 """Every name the skills cite exists in the installed oxoffice: Python functions and their keyword arguments,
 attributes, CLI commands and flags, in SKILL.md and the references; and every section a page points to by its title
-(`` `operations.md`, "Output shapes" ``, `see "..." below`) is a heading or the first cell of a table row of that page.
+(`` (`operations.md`, "Output shapes") ``, `"Objects you read" in references/python-api.md`, `"..." below`,
+`see "..."`) is a heading or the first cell of a table row of that page.
 Exit 1 on the first list of problems. Then, for information, the public classes and CLI commands that no skill cites.
 
     python tests/check_names.py SKILLS_DIR [--coverage]
@@ -216,18 +217,32 @@ def titles(path):
     return found | {m.strip() for m in re.findall(r"^\|\s*([^|]+?)\s*\|", text, flags=re.M)}
 
 
+# The ways a page points to a section of another page or of itself: (`page.md`, "Title") with or without backticks,
+# "Title" in references/page.md, "Title" below or above, see "Title".
+SECTION_POINTERS = re.compile(
+    r'`?(?P<page>[\w/-]+\.md)`?, "(?P<title>[^"]+)"'
+    r'|"(?P<title_in>[^"]+)" in `?(?P<page_in>[\w/-]+\.md)`?'
+    r'|"(?P<title_here>[^"]+)" (?:below|above)\b'
+    r'|\bsee "(?P<title_see>[^"]+)"')
+
+
 def section_problems(path):
-    """`` `page.md`, "Title" `` and `see "Title"` (this page) name a heading or a table row that exists."""
+    """Every section a page points to by its title is a heading or the first cell of a table row of that page."""
     text = path.read_text()
-    for m in re.finditer(r'`([\w/-]+\.md)`, "([^"]+)"|\bsee "([^"]+)"', text):
-        page, title = (path.parent / m[1], m[2]) if m[1] else (path, m[3])
-        if not page.exists():
-            page = path.parent / "references" / m[1] if m[1] else page
+    skill = path.parent if path.name == "SKILL.md" else path.parent.parent
+    for m in SECTION_POINTERS.finditer(text):
+        name = m["page"] or m["page_in"]
+        title = " ".join((m["title"] or m["title_in"] or m["title_here"] or m["title_see"]).split())
         n = text[:m.start()].count("\n") + 1
         stats["sections"] += 1
-        if not page.exists():
-            yield f"{rel(path)}:{n}: no page {m[1]}"
-        elif title not in titles(page):
+        if name is None:
+            page = path
+        else:
+            page = next((c for c in (path.parent / name, skill / name, skill / "references" / name) if c.exists()), None)
+            if page is None:
+                yield f"{rel(path)}:{n}: no page {name}"
+                continue
+        if title not in titles(page):
             yield f"{rel(path)}:{n}: no section \"{title}\" in {rel(page)}"
 
 
@@ -296,6 +311,10 @@ for module, skill in ((oxoffice.docx, "docx"), (oxoffice.pptx, "pptx"), (oxoffic
             members = sorted(m for m, v in vars(cls).items()
                              if not m.startswith("_") and m not in words and isinstance(v, MEMBERS))
             coverage += [f"{skill}: {cls.__name__}.{m} never named" for m in members]
+        functions = sorted(n for n, v in vars(module).items()
+                           if not n.startswith("_") and isinstance(v, (types.FunctionType, types.BuiltinFunctionType))
+                           and n not in words)
+        coverage += [f"{skill}: function {module.__name__}.{n} never named" for n in functions]
     code = skill_code(skill)
     surface = set()
 

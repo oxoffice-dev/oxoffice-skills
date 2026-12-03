@@ -42,7 +42,7 @@ need a rewrite; the ones marked "raises" fail with an error that names the oxoff
 | `tab_stops[i].alignment = ...` (raises) | `del tab_stops[i]`, then `add_tab_stop(position, alignment, leader)` |
 | `add_picture` with a width alone (raises) | both sizes, `add_picture(image, filename, w, h)` (a picture's `width` and `height` in `doc.pictures()`, or `struct.unpack(">II", data[16:24])` for a PNG's pixels, give the ratio), or neither (the image's own size) |
 | `paragraph._p`, `run._r` (raise) | `paragraph.xml` and `replace_xml(xml)` ("Raw XML") |
-| `paragraph.element`, `run.element`, `table.element`, `cell.element`, `section.element` | each returns the object itself, for python-docx code that reads `.element`; it is no XML element: read and write the XML with `xml` and `replace_xml(xml)` ("Raw XML") |
+| `paragraph.element`, `run.element`, `table.element`, `cell.element`, and the `.element` of `doc.section(i)` (a `SectionHandle`; `doc.sections[i]` has none) | a handle on the same object, for python-docx code that reads `.element`; it is no XML element: read and write the XML with `xml` and `replace_xml(xml)` ("Raw XML") |
 
 ## Three index spaces
 
