@@ -16,7 +16,7 @@ Setup and in the README, not in the plugin version.
       macOS and Windows (conda where the runner has it: its job log warns where not).
 - [ ] Nothing of that release is missing from the skills: with it installed, `python tests/check_names.py
       plugin/skills --coverage` gives no gap (a public class, property, method or CLI command no skill names). Not
-      run by CI: it is the release's check, and oxoffice's own release runs it too.
+      run by CI: a step of this checklist, which oxoffice's release procedure (its `docs/RELEASE.md`) also asks for.
 - [ ] `claude plugin validate .` and `claude plugin validate plugin` pass.
 - [ ] Each `SKILL.md` is under 16 KiB, each description under 800 characters.
 
