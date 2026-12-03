@@ -228,8 +228,9 @@ against the release by `tests/check_outputs.py`.
   `{"font": {"name", "size", "bold", "italic", "strike", "underline", "vertical_align", "color"}, "fill": {"type",
   "pattern", "foreground", "background"}, "border": {"left", "right", "top", "bottom", "diagonal": {"style",
   "color"}, "diagonal_up", "diagonal_down"}, "alignment": {"horizontal", "vertical", "wrap_text", "shrink_to_fit",
-  "indent", "text_rotation", "reading_order"}, "number_format", "protection": {"locked", "hidden"}, "style_name"}`;
-  a colour is `{"rgb", "source", "index", "tint"}` or null.
+  "indent", "text_rotation", "reading_order"}, "number_format", "protection": {"locked", "hidden"}, "style_name", "font_size_inherited"}`;
+  a colour is `{"rgb", "source", "index", "tint"}` or null. `font_size_inherited` is true when the cell's font writes
+  no size and takes the workbook's first font's (Google Sheets writes such fonts): `font.size` reads the same either way.
   `cells --json --compact` prints `{"cells": [one object per line], "merged", "name", "range", "schema", "sheet"}`
   where a cell holds only the keys that say something (`ref`, `type`, `value`, `text`, `style`, `formula`...) and
   `style` is flat, under the `set_style` keywords, only the parts that differ from the default: `font_name`,
@@ -240,7 +241,7 @@ against the release by `tests/check_outputs.py`.
   `style_name`. `ws.set_style(range, **record)` writes the compact record back without those keys; Python
   `cell.style.to_dict(compact=True)` gives it, `to_dict()` the nested record. In Python the same is `cell.style.font.size`,
   `.font.bold`, `.fill.foreground.rgb` (`foreground` is `None` without a fill), `.border.bottom.style`,
-  `.alignment.horizontal`, `.number_format`: `Style` is an object, `style["font"]` raises `TypeError`.
+  `.alignment.horizontal`, `.number_format`, `.font_size_inherited`: `Style` is an object, `style["font"]` raises `TypeError`.
 - `text --json F`: `{"sheets": [{"sheet", "name", "kind", "state", "used_range", "merged", "comments", "cells":
   [{"ref", "text", "type", "value", "formula", "stale"}]}], "date1904", "recalculation_needed"}`.
 - `inspect --json F`: `{"file", "class", "date1904", "active_sheet", "recalculation_needed", "metadata",
@@ -258,7 +259,7 @@ against the release by `tests/check_outputs.py`.
   difference; `--exit-code` gives exit 1 then.
 - `calc --json F`: `{"checked", "computed", "differences": [{"sheet", "cell", "formula", "cached", "computed"}], "skipped": [{"sheet", "cell", "reason"}],
   "cycles", "output"}`.
-- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "default_row_height", ...},
+- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "stored_default_column_width", "default_row_height", ...},
   "columns": [{"first", "last" (letters), "width", "stored_width", "hidden", "outline_level", ...}], "rows":
   [{"row" (from 1), "last", "height", "hidden", "hidden_by", "outline_level", ...}], "panes": {"type", "top_left",
   "rows", "columns"}}]}`. Only rows that set a height, a state or a level are listed.

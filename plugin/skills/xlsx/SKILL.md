@@ -12,14 +12,14 @@ following, writes names, tables, validation, conditional formats, comments and t
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.14.0 or later: the one installed, else through a package manager; take the first way that works.
+Needs **oxoffice** 0.15.0 or later: the one installed, else through a package manager; take the first way that works.
 Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
 between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.14.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.14.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.14.0' python "$@"; }`.
+   both print 0.15.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.15.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.15.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
@@ -64,9 +64,10 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 ## Rules that prevent damage
 
 1. **Never write over the input.** `wb.save(out)` refuses the file it was opened from (`overwrite_source=True`
-   replaces it, only when the user asks); every writing command refuses an existing output or the input (`--force`
-   replaces an output, never the input). Give the output the input's extension (`.xlsm` keeps its macros, `.xltx`
-   stays a template): it picks the class.
+   replaces it, only when the user asks; it still raises `PackageError` when the file changed since it was opened, a
+   sync or Google Sheets having saved it meanwhile: open it again and redo the edits); every writing command refuses
+   an existing output or the input (`--force` replaces an output, never the input). Give the output the input's
+   extension (`.xlsm` keeps its macros, `.xltx` stays a template): it picks the class.
 2. **Formulas are calculated, for the 110 functions oxoffice knows** (`STDEV`, `RANK`, `XMATCH` are not:
    `references/cli.md`). Each edit recalculates what it changed and what reads it, so `value`, `text`, `csv` and
    `cells` show the new figures. A **skipped** formula (unsupported function, external reference, cycle) and every
@@ -149,7 +150,8 @@ for c in ws.cells("A3:H4"):
 ```
 
 **Update the user's own workbook in place**, only when they ask for that file itself: save to a temporary path (the
-input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks).
+input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks but still refuses a file changed since
+it was opened).
 
 ```python
 from oxoffice.xlsx import Workbook

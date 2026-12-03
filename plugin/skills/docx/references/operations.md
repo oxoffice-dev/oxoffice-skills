@@ -72,4 +72,4 @@ When oxoffice fails, refuses, loses data, renders wrong, or lacks an API you nee
 it: reduce it to a **neutral reproduction**, a short script that builds its own input (python-docx is fine) and
 prints the wrong result next to the expected one, never the user's document, text, names or paths. Ask the user, then
 write it as `oxoffice-findings/YYYY-MM-DD-<slug>.md` in the working folder (what, expected, observed, the script,
-`ox --version`: a version after 0.14.0 may be the cause), or give it in the reply. Do not open issues.
+`ox --version`: a version after 0.15.0 may be the cause), or give it in the reply. Do not open issues.
