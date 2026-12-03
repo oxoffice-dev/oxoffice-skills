@@ -258,7 +258,7 @@ against the release by `tests/check_outputs.py`.
   difference; `--exit-code` gives exit 1 then.
 - `calc --json F`: `{"checked", "computed", "differences": [{"sheet", "cell", "formula", "cached", "computed"}], "skipped": [{"sheet", "cell", "reason"}],
   "cycles", "output"}`.
-- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "default_row_height", ...},
+- `grid --json F`: `{"sheets": [{"sheet", "name", "format": {"default_column_width", "stored_default_column_width", "default_row_height", ...},
   "columns": [{"first", "last" (letters), "width", "stored_width", "hidden", "outline_level", ...}], "rows":
   [{"row" (from 1), "last", "height", "hidden", "hidden_by", "outline_level", ...}], "panes": {"type", "top_left",
   "rows", "columns"}}]}`. Only rows that set a height, a state or a level are listed.
