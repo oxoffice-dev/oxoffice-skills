@@ -43,7 +43,7 @@ ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: lo
 ```python
 from oxoffice.xlsx import Formula, Workbook
 wb = Workbook("budget.xlsx"); ws = wb.sheet("Budget")     # a sheet by name; wb.sheets lists them
-wb.repair_threads()                                       # right after opening a file that went through Google Sheets: threads Excel shows again
+wb.repair_threads()                                       # first, for a book people open in Excel or Google Sheets: both show its threads; 0 and same bytes when none needs it
 ws.add_thread("C3", "Ann", "Which source?"); ws.reply("C3", "Bob", "The ledger.")   # a thread, then a reply on the same cell
 for c in ws.comments:                                     # a property, not a call: notes and threads, c.ref (not c.cell), c.kind "note" or "thread"
     print(c.ref, c.kind, c.author, c.text, [(r.author, r.text) for r in c.replies])   # also add_note, edit_comment, resolve, remove_comment
