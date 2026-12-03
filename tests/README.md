@@ -12,7 +12,7 @@ every pull request and every night:
 | `fixtures/make_fixture_{docx,pptx,xlsx}.py` | the synthetic report, deck and budget workbook, the first two with the traits of files saved by Word and Google Docs, the last as XlsxWriter writes it |
 | `run_examples.py` | runs every python and bash block of each skill's `references/examples.md`, in order, or `--jobs N` at a time, then, in a second folder (`<work>/<skill>-skill`), in order, the blocks of the `## Core calls` and `## Recipes` sections of `SKILL.md` and of `references/recipes.md` (a recipe may replace its input) |
 | `check_outputs.py` | checks the files the examples and the recipes wrote |
-| `check_names.py` | checks that every function, keyword, attribute, command and flag the skills cite exists |
+| `check_names.py` | checks that every function, keyword, attribute, command and flag the skills cite exists, and that every section a page names by its title (`` `cli.md`, "Output shapes" ``) is there; `--coverage` (before a release, not in CI) also fails on the public names of the installed oxoffice that no skill gives |
 
 Locally, in a new virtual environment (about 20 seconds for the examples, a few minutes for the install ways):
 
