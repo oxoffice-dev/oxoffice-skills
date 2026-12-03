@@ -152,7 +152,8 @@ oxoffice xlsx sheet F move NAME --to 3 -o OUT
 oxoffice xlsx sheet F hide NAME --very -o OUT             # --very: not even listed by Excel's Unhide
 oxoffice xlsx insert-rows F 5:6 [--sheet S] -o OUT        # also delete-rows
 oxoffice xlsx copy-rows F 5:9 --to 20 [--sheet S] [--overwrite] [--formats-only] [--json] -o OUT
-oxoffice xlsx insert-columns F C:D [--sheet S] -o OUT     # also delete-columns
+oxoffice xlsx insert-columns F C:D [--sheet S] -o OUT
+oxoffice xlsx delete-columns F C:D [--sheet S] -o OUT     # references to them become #REF!
 oxoffice xlsx merge F A1:D1 [--across] [--sheet S] -o OUT     # also unmerge F RANGE
 oxoffice xlsx rows F 3:8 group -o OUT                         # also hide show ungroup collapse expand reset level N height H autofit; columns: width W
 oxoffice xlsx columns F A:C autofit [--min W] [--max W] [--rows 2:100] -o OUT
@@ -173,7 +174,9 @@ of the Mac's 6-pixel digit; `grid` and the widths written (`columns F A width 10
 ```bash
 oxoffice xlsx filter F set A1:F20 -o OUT                       # the first row is the header; --table T for a table's
 oxoffice xlsx filter F show                                    # the range, each column's criterion, the rows it hides
-oxoffice xlsx filter F clear C -o OUT                          # without COL: every column; also reapply, remove
+oxoffice xlsx filter F clear C -o OUT                          # without COL: every column
+oxoffice xlsx filter F reapply -o OUT                          # --table T; the rows that pass show, the others hide
+oxoffice xlsx filter F remove -o OUT                           # --table T; the filter goes, its rows show
 oxoffice xlsx filter F where C --gt 100 --and --lt 500 -o OUT  # --header TEXT instead of C; --values a,b [--blanks]; --equals --not-equals --ge --le --begins --ends --contains --or
 oxoffice xlsx sort F A1:F20 --header --by C:desc --by name=Region -o OUT     # or --table T, --filter instead of a range; --case-sensitive
 oxoffice xlsx comment F add B2 "Checked" --author Ann -o OUT   # also thread, reply, edit, resolve, reopen, remove; --at "2026-11-23 09:10"; --width 300 --height 150 (points)

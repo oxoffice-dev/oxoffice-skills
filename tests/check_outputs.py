@@ -381,6 +381,7 @@ r = WORK / "xlsx-skill"
 open_ledger = lambda name: oxoffice.xlsx.Workbook(r / name).sheet("Ledger")
 core = oxoffice.xlsx.Workbook(r / "core.xlsx").sheet("Budget")
 assert core.cell("E14").formula == "SUM(E4:E10)" and core.cell("E14").value == 56221.0 and core.cell("A5").value == "Deck design"   # rows 5-6 gone, a copy of row 4 at 6, the sum follows
+assert [(c.ref, c.text, [x.text for x in c.replies]) for c in core.comments if c.kind == "thread"] == [("C3", "Which source?", ["The ledger."])]   # add_thread, reply
 assert core.cell("A6").value == "Survey of the river bank" and core.cell("E6").formula == "C6*D6"          # copy_rows: a copy with its formula moved
 row = open_ledger("ledger-row.xlsx")
 assert row.values("A11:H12")[1][:4] == ["Bridge lighting", "Build", 2.0, 1200.0] and row.cell("E12").formula == "C12*D12" and row.cell("E12").value == 2400.0
@@ -411,7 +412,7 @@ assert (r / "look" / "ledger.new_page1.png").read_bytes()[:4] == b"\x89PNG"
 q = WORK / "docx-skill"
 body_texts = lambda name: [t.text for t in oxoffice.docx.Document.open(q / name).paragraphs]
 core = oxoffice.docx.Document.open(q / "core.docx")
-assert core.paragraphs[-1].text == "Done." and [c.text for c in core.comments] == ["Which reference?"]
+assert core.paragraphs[-1].text == "Done." and [c.text for c in core.comments] == ["Which reference?", "Checked."] and core.comments[0].resolved
 assert "Issue C, for review" in body_texts("edited.docx") and "Issue B, for review" not in body_texts("edited.docx")
 for name in ("replaced.docx", "replaced-py.docx"):
     lines = body_texts(name)
@@ -423,6 +424,7 @@ assert any("two points lower" in t for t in body_texts("report.docx")) and not a
 k = WORK / "pptx-skill"
 slide_texts = lambda name: "\n".join(sh.text_frame.text for s in pptx.Presentation(k / name).slides for sh in s.shapes if sh.has_text_frame)
 assert "9 April 2025" in slide_texts("dated.pptx") and "EUR 236,000" in slide_texts("core.pptx")
+assert [(c.text, [x.text for x in c.replies]) for c in oxoffice.pptx.Presentation(k / "core.pptx").slides[1].comments] == [("Source?", ["Framework rates."])]   # the core calls' comment and its reply
 assert "eight weeks" in slide_texts("pass.pptx") and (k / "pass-slide4.png").read_bytes()[:4] == b"\x89PNG"
 blank = pptx.Presentation(k / "blank.pptx").slides
 assert len(blank) == len(pptx.Presentation(k / "core.pptx").slides) + 1 and len(blank[len(blank) - 1].shapes) == 0
