@@ -698,7 +698,7 @@ cells = load("keys-cells.json")
 assert set(cells) == {"cells", "merged", "name", "range", "schema", "sheet"}
 header, total = cells["cells"][0], cells["cells"][-1]
 assert header["ref"] == "A3" and header["value"] == "Item" and total["ref"] == "E4" and total["formula"] == "C4*D4"
-assert set(header["style"]) == {"alignment", "border", "fill", "font", "number_format", "protection", "style_name"}
+assert set(header["style"]) == {"alignment", "border", "fill", "font", "number_format", "protection", "style_name", "font_size_inherited"}
 assert header["style"]["font"]["bold"] is True and header["style"]["fill"]["foreground"]["rgb"] == "D9E1F2"
 assert header["style"]["border"]["bottom"]["style"] == "thin" and header["style"]["alignment"]["horizontal"] == "general"
 sheet = load("keys-inspect.json")["sheets"][0]
