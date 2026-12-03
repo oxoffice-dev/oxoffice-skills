@@ -43,6 +43,11 @@ ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: lo
 ```python
 from oxoffice.xlsx import Formula, Workbook
 wb = Workbook("budget.xlsx"); ws = wb.sheet("Budget")     # a sheet by name; wb.sheets lists them
+wb.repair_threads()                                       # right after opening a file that went through Google Sheets: threads Excel shows again
+ws.add_thread("C3", "Ann", "Which source?"); ws.reply("C3", "Bob", "The ledger.")   # a thread, then a reply on the same cell
+for c in ws.comments:                                     # a property, not a call: notes and threads, c.ref (not c.cell), c.kind "note" or "thread"
+    print(c.ref, c.kind, c.author, c.text, [(r.author, r.text) for r in c.replies])   # also add_note, edit_comment, resolve, remove_comment
+for v in ws.validations: print(v.range, v.type, v.value)  # likewise properties: conditional_formats, tables, hyperlinks (fields: "Objects you read" in references/python-api.md)
 c = ws.cell("A3")                                         # c.ref, .value, .text, .formula, .number_format, .style
 c.style.font.size, c.style.font.bold, c.style.fill.foreground.rgb, c.style.border.bottom.style, c.style.alignment.horizontal
                                                           # an object: never c.style["font"]; .to_dict(compact=True) a flat dict; fill.foreground is None without a fill

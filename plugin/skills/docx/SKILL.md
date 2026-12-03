@@ -45,6 +45,8 @@ doc = Document.open("report.docx")
 texts = [p.text for p in doc.paragraphs]                   # paragraphs only: the tables are doc.tables[i].cell(r, c).text
 counts = doc.replace_all([("Issue B", "Issue C", 2)])      # (2,), one count per pair; a wrong count raises, nothing changed
 doc.add_comment_on_text("about 12 mm", author="Ann", text="Which reference?")
+for c in doc.comments:                                     # a property, not a call: c.id, .author, .text, .anchor_text, .parent_id (a reply), .resolved
+    if c.parent_id is None: doc.reply_to(c.id, author="Bob", text="Checked."); doc.resolve_comment(c.id)   # a reply, then closed
 doc.add_paragraph("Done.")                               # style="Caption" if the document has that style
 doc.save("core.docx")                                      # never the input (rule 1)
 ```

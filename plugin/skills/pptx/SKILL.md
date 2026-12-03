@@ -48,6 +48,10 @@ prs = oxoffice.pptx.Presentation("deck.pptx")
 for k, slide in enumerate(prs.slides):
     texts = [sh.text for _, sh in slide.shapes.walk() if sh.has_text_frame and sh.text]   # groups included
 prs.replace_all([("EUR 230,000", "EUR 236,000", 2)])      # a wrong count raises, nothing changed
+prs.add_comment_author(id="{6F1B3A52-0000-4000-8000-000000000001}", name="Ann", user_id="Ann", provider_id="None", initials="A")
+prs.slides[1].add_comment(id="{6F1B3A52-0000-4000-8000-000000000002}", author_id="{6F1B3A52-0000-4000-8000-000000000001}", created="2026-12-03T10:00:00Z", text="Source?")
+prs.slides[1].reply_to_comment("{6F1B3A52-0000-4000-8000-000000000002}", id="{6F1B3A52-0000-4000-8000-000000000003}", author_id="{6F1B3A52-0000-4000-8000-000000000001}", created="2026-12-03T10:05:00Z", text="Framework rates.")
+for c in prs.slides[1].comments: print(c.id, c.author_id, c.text, c.status, [r.text for r in c.replies])   # a property; also resolve_comment(id); authors: prs.comment_authors
 over = [(f.update.slide_index, f.update.name) for f in prs.fit_report().frames if f.overflow]   # once per pass
 prs.save("core.pptx")                                      # never the input (rule 1)
 ```
