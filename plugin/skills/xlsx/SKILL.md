@@ -64,9 +64,10 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 ## Rules that prevent damage
 
 1. **Never write over the input.** `wb.save(out)` refuses the file it was opened from (`overwrite_source=True`
-   replaces it, only when the user asks); every writing command refuses an existing output or the input (`--force`
-   replaces an output, never the input). Give the output the input's extension (`.xlsm` keeps its macros, `.xltx`
-   stays a template): it picks the class.
+   replaces it, only when the user asks; it still raises `PackageError` when the file changed since it was opened, a
+   sync or Google Sheets having saved it meanwhile: open it again and redo the edits); every writing command refuses
+   an existing output or the input (`--force` replaces an output, never the input). Give the output the input's
+   extension (`.xlsm` keeps its macros, `.xltx` stays a template): it picks the class.
 2. **Formulas are calculated, for the 110 functions oxoffice knows** (`STDEV`, `RANK`, `XMATCH` are not:
    `references/cli.md`). Each edit recalculates what it changed and what reads it, so `value`, `text`, `csv` and
    `cells` show the new figures. A **skipped** formula (unsupported function, external reference, cycle) and every
@@ -149,7 +150,8 @@ for c in ws.cells("A3:H4"):
 ```
 
 **Update the user's own workbook in place**, only when they ask for that file itself: save to a temporary path (the
-input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks).
+input's extension), check, replace (`wb.save(path, overwrite_source=True)` skips the checks but still refuses a file changed since
+it was opened).
 
 ```python
 from oxoffice.xlsx import Workbook
