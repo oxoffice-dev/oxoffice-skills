@@ -12,14 +12,14 @@ following, writes names, tables, validation, conditional formats, comments and t
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.15.0 or later: the one installed, else through a package manager; take the first way that works.
+Needs **oxoffice** 0.16.0 or later: the one installed, else through a package manager; take the first way that works.
 Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
 between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.15.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.15.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.15.0' python "$@"; }`.
+   both print 0.16.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.16.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.16.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
@@ -36,7 +36,7 @@ ox xlsx inspect budget.xlsx                               # sheets, used ranges 
 ox xlsx cells budget.xlsx A1:C10 --sheet Budget --json    # {"cells": [{ref, value, text, formula, style, ...}]}: the key is ref; --compact: one line a cell, style flat
 ox xlsx text --markdown --sheet Budget budget.xlsx        # every value at its address
 ox xlsx set budget.xlsx C4 3 --sheet Budget -o set.xlsx   # many: edit --map edits.json -o OUT
-ox xlsx diff budget.xlsx set.xlsx                         # after every edit: values, formulas, comments, merges, rows (not styles, heights, validations, conditional formats)
+ox xlsx diff budget.xlsx set.xlsx                         # after every edit: values, formulas, comments, merges, rows; --form adds styles, widths, heights, validations, conditional formats, note boxes
 ox xlsx render set.xlsx --sheet Budget --pages 1 -o look  # one sheet to PNG: look at it; --locale fr-FR for a workbook that is not en-US
 ```
 
@@ -162,7 +162,7 @@ wb.save("ledger.new.xlsx")
 ```
 
 ```bash
-ox xlsx diff ledger.xlsx ledger.new.xlsx               # exactly what was meant? (not styles, heights, validations, conditional formats)
+ox xlsx diff ledger.xlsx ledger.new.xlsx               # exactly what was meant? --form: and nothing else of the form
 ox xlsx render ledger.new.xlsx --sheet Ledger --pages 1 -o look --locale en-GB     # look at the PNG; --locale: the workbook's language
 mv ledger.new.xlsx ledger.xlsx                         # when both are right
 ```

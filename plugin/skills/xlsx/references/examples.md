@@ -668,6 +668,7 @@ wb.save("layout.xlsx")
 ox xlsx diff budget.xlsx qty.xlsx                    # sheets, cells, formulas, comments, merges, inserted rows
 ox xlsx diff budget.xlsx qty.xlsx --json > diff.json
 ox xlsx diff budget.xlsx budget.xlsx --exit-code     # exit 0: nothing changed (1 when they differ)
+ox xlsx diff budget.xlsx qty.xlsx --form             # also the form: styles, widths, heights, validations, conditional formats, note boxes
 ```
 
 ```python

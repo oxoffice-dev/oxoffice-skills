@@ -33,7 +33,7 @@ then shows an error).
 | `oxoffice xlsx comments [--sheet S]... [--json] F` | notes and comment threads: `Sheet!REF (note\|thread) Author: text`, replies indented. `--json`: per sheet `comments` with `ref`, `kind`, `author`, `date` (threads only), `text`, `resolved`, `replies` |
 | `oxoffice xlsx grid [--sheet S]... [--json] F` | per sheet the default column width and row height, each column run's width (characters), each row's height (points) and outline level, and the hidden rows, each hidden `by filter` (what `SUBTOTAL` 1 to 11 leave out) or `by manual`. What the file stores: nothing is measured |
 | `oxoffice xlsx names [--json] F`, `tables [--json] F` | defined names with their scope and formula; tables with sheet, range and columns |
-| `oxoffice xlsx diff [--sheet S]... [--align auto\|none] [--json] [--exit-code] OLD NEW` | what changed: sheets (added, removed, renamed, moved, state), cells (added, removed, value, formula; `recalculated` when only a producer's cached value differs), comments (added, removed, text, replies, resolved), merged ranges, inserted and deleted rows (aligned, so the cells below are not all changes). Exit 0; with `--exit-code` 1 when they differ; 2 on an error. At most 100,000 changes are listed, the summary counts all |
+| `oxoffice xlsx diff [--sheet S]... [--align auto\|none] [--form] [--json] [--exit-code] OLD NEW` | what changed: sheets (added, removed, renamed, moved, state), cells (added, removed, value, formula; `recalculated` when only a producer's cached value differs), comments (added, removed, text, replies, resolved), merged ranges, inserted and deleted rows (aligned, so the cells below are not all changes); `--form` adds the form, one line a change (`B3:C7  style changed  bold false -> true`): cell styles as they look, widths, heights, hidden and outlined columns and rows, the default sizes, validations, conditional formats, note boxes, columns compared at their address. Exit 0; with `--exit-code` 1 when they differ; 2 on an error. At most 100,000 changes are listed, the summary counts all |
 
 A file that is not a workbook is refused with its way out (`.xls`, `.xlsb`, `.ods`, a Word or PowerPoint file).
 
@@ -253,7 +253,9 @@ against the release by `tests/check_outputs.py`.
 - `diff --json OLD NEW`: `{"sheets": [{"sheet", "kind", "old", "new"}], "cells": [{"sheet", "ref", "kind", "old",
   "new", "recalculated", "old_formula", "new_formula"}], "rows": [{"sheet", "kind", "first", "count"}], "comments":
   [{"sheet", "ref", "kind", "old", "new", "author", "date"}], "merges": [{"sheet", "range", "kind"}], "summary":
-  {"sheets", "cells", "comments", "merges", "rows", "recalculated", "truncated"}}`. A cell `kind` is `value`,
+  {"sheets", "cells", "comments", "merges", "rows", "recalculated", "truncated"}}`; with `--form` also `"form": [{"sheet",
+  "part", "kind", "ref", "changes": {key: [old, new]}}]` and `summary.form` (`part` `format`, `column`, `row`, `style`,
+  `validation`, `conditional_format` or `note`; `kind` `changed`, `added` or `removed`). A cell `kind` is `value`,
   `formula`, `added` or `removed`; a row `kind` is `rows_inserted` or `rows_removed` (`first` from 1); a sheet
   `kind` is `added`, `removed`, `renamed`, `moved` or `state`. Empty lists and a zero summary mean no
   difference; `--exit-code` gives exit 1 then.
