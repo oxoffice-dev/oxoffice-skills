@@ -1,8 +1,12 @@
 """Every name the skills cite exists in the installed oxoffice: Python functions and their keyword arguments,
-attributes, CLI commands and flags, in SKILL.md and the references. Exit 1 on the first list of problems. Then, for
-information, the public classes and CLI commands that no skill cites.
+attributes, CLI commands and flags, in SKILL.md and the references; and every section a page points to by its title
+(`` `operations.md`, "Output shapes" ``, `see "..." below`) is a heading or the first cell of a table row of that page.
+Exit 1 on the first list of problems. Then, for information, the public classes and CLI commands that no skill cites.
 
-    python tests/check_names.py SKILLS_DIR
+    python tests/check_names.py SKILLS_DIR [--coverage]
+
+`--coverage` (run before a release, not by CI) also fails on what the installed oxoffice has and a skill never names:
+public classes, their public properties and methods, CLI commands.
 """
 import ast
 import builtins
@@ -13,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import oxoffice
@@ -21,6 +26,7 @@ import oxoffice.pptx
 import oxoffice.xlsx
 
 SKILLS = Path(sys.argv[1]).resolve()
+COVERAGE = "--coverage" in sys.argv[2:]
 OX = shutil.which("oxoffice")
 DOCS = sorted(SKILLS.glob("*/SKILL.md")) + sorted(SKILLS.glob("*/references/*.md"))
 # python-pptx, python-docx, lxml and standard library names the skills cite on purpose
@@ -28,6 +34,8 @@ FOREIGN = {"Presentation", "Document", "fromstring", "tostring", "xpath", "relat
 # worksheet functions the xlsx skill writes in formulas
 FOREIGN |= {"IF", "SUM", "SORT", "XLOOKUP", "VLOOKUP", "DATE", "LET", "LAMBDA", "UNIQUE", "STDEV", "SUMIF", "SUBTOTAL"}
 FOREIGN |= {"SEQUENCE", "EXPAND", "TEXTSPLIT", "MAP", "BYROW", "BYCOL", "REDUCE", "SCAN", "MAKEARRAY", "GROUPBY", "PIVOTBY", "ISOMITTED", "VSTACK"}
+MEMBERS = (property, types.GetSetDescriptorType, types.MemberDescriptorType, types.MethodDescriptorType,
+           types.ClassMethodDescriptorType, types.FunctionType, types.BuiltinFunctionType, classmethod, staticmethod)
 stats = {"spans": 0, "calls": 0, "keywords": 0, "cli_spans": 0, "flags": 0}
 
 
@@ -201,12 +209,36 @@ def attribute_problems(path):
                 yield f"{rel(path)}:{n}: no attribute {attr}: `{span}`"
 
 
+def titles(path):
+    """The headings of a page and the first cells of its table rows."""
+    text = path.read_text()
+    found = {m.strip() for m in re.findall(r"^#+\s+(.+)$", text, flags=re.M)}
+    return found | {m.strip() for m in re.findall(r"^\|\s*([^|]+?)\s*\|", text, flags=re.M)}
+
+
+def section_problems(path):
+    """`` `page.md`, "Title" `` and `see "Title"` (this page) name a heading or a table row that exists."""
+    text = path.read_text()
+    for m in re.finditer(r'`([\w/-]+\.md)`, "([^"]+)"|\bsee "([^"]+)"', text):
+        page, title = (path.parent / m[1], m[2]) if m[1] else (path, m[3])
+        if not page.exists():
+            page = path.parent / "references" / m[1] if m[1] else page
+        n = text[:m.start()].count("\n") + 1
+        stats["sections"] += 1
+        if not page.exists():
+            yield f"{rel(path)}:{n}: no page {m[1]}"
+        elif title not in titles(page):
+            yield f"{rel(path)}:{n}: no section \"{title}\" in {rel(page)}"
+
+
 stats["attributes"] = 0
+stats["sections"] = 0
 problems = []
 for path in DOCS:
     problems += list(python_problems(path))
     problems += list(cli_problems(path))
     problems += list(attribute_problems(path))
+    problems += list(section_problems(path))
 print("\n".join(problems) or "no problem")
 print(stats)
 
@@ -231,6 +263,9 @@ def skill_code(skill):
     return "\n".join(out)
 
 
+OBJECTS = {}
+
+
 def python_surface(module):
     classes = {}
     for info in [None, *pkgutil.walk_packages(module.__path__, module.__name__ + ".")]:
@@ -241,13 +276,26 @@ def python_surface(module):
             if (not name.startswith("_") and isinstance(obj, type) and obj not in vars(builtins).values()
                     and obj.__module__.split(".")[0] in ("oxoffice", "builtins")):
                 classes.setdefault(obj, set()).add(name)
+    OBJECTS.update({f"{module.__name__}.{obj.__name__}": obj for obj in classes})
     return {f"{module.__name__}.{obj.__name__}": names for obj, names in classes.items()}
 
 
+coverage = []
 for module, skill in ((oxoffice.docx, "docx"), (oxoffice.pptx, "pptx"), (oxoffice.xlsx, "xlsx")):
     words = set(re.findall(r"[A-Za-z_]\w*", skill_code(skill)))
-    missing = sorted(k for k, names in python_surface(module).items() if not names & words and k not in NOT_DOCUMENTED)
+    surface_classes = python_surface(module)
+    missing = sorted(k for k, names in surface_classes.items() if not names & words and k not in NOT_DOCUMENTED)
     print(f"{skill}: public classes not cited: {missing}")
+    if COVERAGE:
+        coverage += [f"{skill}: class {k} never named" for k in missing]
+        for name in surface_classes:
+            cls = OBJECTS[name]
+            if name in NOT_DOCUMENTED:
+                continue
+            # properties and methods; the members of an enumeration (WD_ALIGN_PARAGRAPH.CENTER) are values
+            members = sorted(m for m, v in vars(cls).items()
+                             if not m.startswith("_") and m not in words and isinstance(v, MEMBERS))
+            coverage += [f"{skill}: {cls.__name__}.{m} never named" for m in members]
     code = skill_code(skill)
     surface = set()
 
@@ -262,5 +310,9 @@ for module, skill in ((oxoffice.docx, "docx"), (oxoffice.pptx, "pptx"), (oxoffic
         return re.search(pattern.replace(r"[\s|/]+", r"(?:\s|\\?\||/)+"), code)
     uncited = [" ".join(c) for c in sorted(surface) if len(c) > 1 and not cited(c)]
     print(f"{skill}: CLI commands not cited: {uncited}")
+    if COVERAGE:
+        coverage += [f"{skill}: command {c} never named" for c in uncited]
 
-sys.exit(1 if problems else 0)
+if COVERAGE:
+    print("\n".join(coverage) or "coverage: every public name is in the skills")
+sys.exit(1 if problems or coverage else 0)
