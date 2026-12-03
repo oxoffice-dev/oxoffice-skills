@@ -52,6 +52,7 @@ c = ws.cell("A3")                                         # c.ref, .value, .text
 c.style.font.size, c.style.font.bold, c.style.fill.foreground.rgb, c.style.border.bottom.style, c.style.alignment.horizontal
                                                           # an object: never c.style["font"]; .to_dict(compact=True) a flat dict; fill.foreground is None without a fill
 ws.values("A4:H11"); ws.cells("A4:H11")                   # values; Cell objects
+rows = ws.values(ws.used_range)                           # the whole sheet in one call (20,000 cells in ~35 ms): find a value or the last filled row in this list, never cell by cell
 ws.set_value("C4", 3); ws.write("A14", [["Total", None, None, None, Formula("SUM(E4:E11)")]])
 ws.set_style("A3:H3", bold=True, fill="D9E1F2")           # every keyword: references/operations.md
 ws.insert_rows("12"); ws.delete_rows("5:6")               # every reference follows
