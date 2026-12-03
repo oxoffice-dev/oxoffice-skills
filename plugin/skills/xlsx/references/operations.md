@@ -59,6 +59,27 @@ examples: `references/examples.md`. Before concluding that oxoffice cannot do so
 - The CLI JSON outputs (`inspect`, `cells`, `diff`, `calc`, `grid`, `comments`, `text`, `render`): their keys are in
   `cli.md`, "Output shapes".
 
+## Comments in Excel and Google Sheets
+
+oxoffice writes each thread in the form Excel reads and in the one Google Sheets reads, and reads both; each
+application keeps only its own when it saves the `.xlsx` (what each one loses: `ox limitations xlsx`,
+`xlsx-threads-google-sheets`).
+
+- **Repair right after opening** a workbook that people also open in Excel or Google Sheets: `wb.repair_threads()`
+  (CLI `ox xlsx repair-threads F -o OUT [--json]`), before the other edits. It returns how many threads it changed;
+  a file that needs nothing gives 0 and saves the same bytes, so the call is safe every time. Every thread then
+  shows in both with the authors, dates and replies the file still holds.
+- **Calls that repair on their own**: `ws.reply`, `ws.edit_comment` and `ws.remove_reply` repair the thread they
+  touch, and `ws.resolve` a thread that Google Sheets saved. The other threads of the workbook wait for
+  `repair_threads`.
+- **A discussion is a thread**, not a note: `ws.add_thread(cell, author, text)`, then `ws.reply(cell, author,
+  text)`; Google Sheets shows the authors of both.
+- **Resolved threads**: Google Sheets writes no resolved state: a thread resolved in Excel or by oxoffice shows as
+  open there, and one marked resolved in Google Sheets is left out of the file it saves. When the file must keep the
+  thread, reply in Google Sheets instead of resolving it, and resolve it with `ws.resolve(cell)` or in Excel.
+- What the other application already dropped (the authors of a thread typed in Excel then saved by Google Sheets, a
+  thread resolved in Google Sheets) does not come back.
+
 ## When oxoffice cannot do a step
 
 `ox limitations xlsx` (`oxoffice.limitations("xlsx")`; `ox limitations --json`: under `.limitations`) lists what this
