@@ -72,10 +72,10 @@ A file that is not a workbook (`.xls`, `.xlsb`, `.ods`, Word, PowerPoint) raises
 
 ## Comparing
 
-`from oxoffice.xlsx import diff`; `diff(old, new, *, sheets=None, align="auto")`, each a `Workbook` or a path, returns a
+`from oxoffice.xlsx import diff`; `diff(old, new, *, sheets=None, align="auto", form=False)`, each a `Workbook` or a path, returns a
 `Diff`: `sheets`, `cells`, `comments`, `merges`, `rows` (tuples of changes: `CellChange` has `sheet`, `ref`, `kind`
-(`added`, `removed`, `value`, `formula`), `old`, `new`, `recalculated`, `old_formula`, `new_formula`; `SheetChange`: `sheet`, `kind` (`added`, `removed`, `renamed`, `moved`, `state`), `old`, `new`; `CommentChange`: `sheet`, `ref`, `kind` (`added`, `removed`, `text`, `reply_added`, `reply_removed`, `resolved`, `reopened`), `old`, `new`, `author`, `date`; `MergeChange`: `sheet`, `range`, `kind` (`added`, `removed`); `RowChange`: `sheet`, `kind` (`rows_inserted`, `rows_removed`), `first` (from 1), `count`), `summary`
-(`DiffSummary`: `sheets`, `cells`, `comments`, `merges`, `rows`, `recalculated` counts, `truncated`), `to_json()`; a `Diff` is true when anything changed. Cells match by address, formulas by what they mean
+(`added`, `removed`, `value`, `formula`), `old`, `new`, `recalculated`, `old_formula`, `new_formula`; `SheetChange`: `sheet`, `kind` (`added`, `removed`, `renamed`, `moved`, `state`), `old`, `new`; `CommentChange`: `sheet`, `ref`, `kind` (`added`, `removed`, `text`, `reply_added`, `reply_removed`, `resolved`, `reopened`), `old`, `new`, `author`, `date`; `MergeChange`: `sheet`, `range`, `kind` (`added`, `removed`); `RowChange`: `sheet`, `kind` (`rows_inserted`, `rows_removed`), `first` (from 1), `count`), `form` (with `form=True`: `FormChange`: `sheet`, `part` (`format`, `column`, `row`, `style`, `validation`, `conditional_format`, `note`), `kind` (`changed`, `added`, `removed`), `ref` (`"B3:C7"`, `"C"`, `None` for `format`), `changes` (`{"bold": (False, True)}`)), `summary`
+(`DiffSummary`: `sheets`, `cells`, `comments`, `merges`, `rows`, `recalculated` counts, `truncated`, `form`: `None` without `form=True`), `to_json()`; a `Diff` is true when anything changed. Cells match by address, formulas by what they mean
 there, values as cached; `align="none"` compares each cell with the cell at its address instead of aligning inserted
 rows.
 
