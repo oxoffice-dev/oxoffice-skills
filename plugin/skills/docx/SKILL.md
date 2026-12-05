@@ -45,6 +45,7 @@ Each one fails at the first call (checked on oxoffice 0.17.0). Look a call up wi
 - From a bookmark, a comment or a field to its paragraph: `Bookmark.range`, `Comment.anchor`, a `field` story item
   (recipe below), never raw XML.
 - A part of a long file: `ox docx text F --section "Findings"`, `--grep TEXT --context 2`, `--outline`, not all of it.
+  The page of a text: `ox docx layout --find TEXT F` (Python `doc.page_of(paragraph)`), then `render --pages N`.
 
 ## Core calls
 

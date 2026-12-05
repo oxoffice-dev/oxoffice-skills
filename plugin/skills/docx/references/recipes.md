@@ -64,7 +64,12 @@ for it in doc.story_items:                                 # field -> paragraph:
 
 print([b.name for b in doc.bookmarks if b.direct_range and b.direct_range.start.body_index == bi])           # and back: from the paragraph
 print([c.id for c in doc.comments if c.anchor and c.anchor.start.item.direct_body_index == bi])              # to its bookmarks and comments
+print([f.physical_page for f in doc.page_of(next(p for p in doc.paragraphs if "three points lower" in p.text))])    # and where it sits: render that page (CLI: ox docx layout --find "three points lower" F)
 ```
+
+The field leg relies on the order of `doc.story_items`, which the API does not document as a link: a `field` item has no
+`paragraph` and no body index, so the paragraph item listed before it in its story is taken as its holder (true for the
+fields of the test files, in the body and a footer; check `holder.text` against `it.text` when it matters).
 
 **Update the user's own document in place**, only when they ask for that file itself: write to a temporary path,
 check it, then replace the original. Render the page that holds the change (`ox docx layout --json F` gives the page
