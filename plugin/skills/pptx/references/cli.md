@@ -1,7 +1,7 @@
 # oxoffice pptx CLI reference
 
 `ox pptx <command>`, with `ox` from SKILL.md's Setup (here written `oxoffice pptx`). Exit codes: 0
-success; 1 error, with the message on stderr; 2 bad command line; 101 an internal panic (report it). Slide
+success; 1 error, with the message on stderr; 2 bad command line; 3 `render` or `convert` with `--strict` when the render left something out (a picture it could not draw), after writing; 101 an internal panic (report it). Slide
 numbers on the command line are one-based.
 
 **Outputs.**
@@ -29,6 +29,7 @@ shell history: the user gives it, set it in the environment of that one command
 | `oxoffice pptx inspect [--json] F` | layouts count, metadata (title, creator, dates), `slide_details` with, per slide, `shape_details`: every shape (id, name, kind, geometry, autofit, children for groups) |
 | `oxoffice pptx comment list [--json] F` | `comments`: one flat list in slide order, threads and replies, each with `slide` (one-based), `id` (GUID), `parent_id`, `author`, `initials`, `date`, `text`, `resolved`, `status` |
 | `oxoffice pptx diff A B [--json]` | slide text differences (longest common subsequence); prints nothing when the text is identical. `--json`: the record of `docx diff --json` (`changed`, `added`, `removed`, `differences` with `change`, `story: "slide"`, `location_a`/`text_a`, `location_b`/`text_b`) |
+| `oxoffice pptx api WORD... [--all] [--json]` | the Python names that match all the words, each with signature and one line (`api shape picture`, `api Slide`); look a call up here before reading the references |
 | `oxoffice pptx validate F [--json]` | the stored package first: every XML part well-formed XML 1.0, a slide, layout, master or notes part with its own content type, the child order of `presentation.xml`, known shape tree children, `p:cNvPr` with `id` and `name`, as many `a:tc` per table row as `a:gridCol` (a spanned cell followed by its `hMerge` cells, as PowerPoint and LibreOffice write them); then the deck as oxoffice reads it (a shape id two shapes share...). One sentence per issue (exit 1, on stdout). A ZIP that stores one entry name twice is refused at open (`duplicate OPC part name: ...`), here and in Python, and so is a part holding a character XML 1.0 forbids (`XmlError: ... holds U+0001 at line L, column C`): delete it from that part's bytes with Python's `zipfile`, every other entry copied as it is. `--json`: `file`, `valid`, `errors`, `warnings` (always empty for a deck) |
 | `oxoffice pptx meta get [--json] F` | core properties (`title`, `author`, `subject`, `keywords`, `description`, `category`, dates, `revision`...) |
 | `oxoffice pptx fit [--json] [--font-dir DIR] F` | every text owner (slides, layouts, masters, notes, table cells), one line each with `overflow` and `needed_scale` (the "shrink text on overflow" scale that fits it, in hundred-thousandths: 92500 is 92.5 %); `--json`: `overflow` (true when one overflows) and `frames`, each with `owner_kind` (`slide`, `notes-slide`, `layout`, `master`...), `slide` (one-based, null for a layout or master), `shape_id`, `name`, `cell`, `overflow`, `needed_scale`, and `reason: "cannot-assess"` for a frame oxoffice cannot measure (the text line says `cannot assess: <cause>`). The report covers the whole deck in every case; a text line names the frame by its part, child path, shape name, table cell and, for a layout or master frame, the slide it is measured on. A table cell taller than its stored row is an overflow only when the grown table leaves the slide, as rendering grows the row. Exit 0 when every frame was assessed and fits, 1 when one overflows or cannot be assessed, 2 when the file cannot be read |
@@ -138,11 +139,14 @@ signature as valid. Sign last: any later edit, by oxoffice or by an application,
 
 ## Rendering
 
+`render --changed-from OLD.pptx` draws only the slides that differ from the earlier deck (by position); `--contact-sheet` writes one PNG of numbered thumbnails (every slide, or the chosen ones). A picture the render left out is a note in `--json` `diagnostics`; `--strict` turns it into exit 3 (`convert` too).
+
 ```bash
 oxoffice pptx convert F --to pdf -o NEW.pdf [--force] [--font-dir DIR] [--bundled-fonts-only]
 oxoffice pptx convert F --to md|html -o NEW.md [--notes] [--skip-hidden] [--embed-images=false] [--force]
 oxoffice pptx convert F --to png|jpeg|tiff -o OUT.png [--slides 1,3-5] [--dpi 150] [--quality 90] [--transparent] [--bundled-fonts-only]
-oxoffice pptx render F -o NEW_DIR [--slide N] [--dpi 150] [--format png|jpeg|tiff] [--quality 90] [--transparent] [--force] [--font-dir DIR] [--bundled-fonts-only]
+oxoffice pptx render F -o NEW_DIR [--slide N] [--dpi 150] [--format png|jpeg|tiff] [--quality 90] [--transparent] [--force] [--font-dir DIR] [--bundled-fonts-only] [--strict]
+                   [--changed-from OLD.pptx] [--max-slides 6] [--contact-sheet [--columns N] [--max-size 1600]]
 oxoffice pptx thumbnail F -o NEW.png [--force] [--font-dir DIR] [--bundled-fonts-only]     # slide 1, 320 pixels wide
 # convert, render and thumbnail take --json: file, format, dpi (raster) and outputs (path, bytes, slides, assets)
 ```

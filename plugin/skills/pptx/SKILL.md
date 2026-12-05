@@ -12,14 +12,14 @@ for every .pptx task. `oxoffice limitations pptx` lists what it cannot do yet; r
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.16.0 or later (written and checked with 0.16.0): the one installed, else through a package
+Needs **oxoffice** 0.17.0 or later (written and checked with 0.17.0): the one installed, else through a package
 manager. Take the first way that works, keep it. Each defines two shell functions (bash, zsh): `ox`, the CLI, and
 `oxpy`, a Python with oxoffice. Shell state is lost between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.16.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.16.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.16.0' python "$@"; }`.
+   both print 0.17.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.17.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.17.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `pptx` skill.
@@ -29,6 +29,20 @@ Home full or read-only ("No space left on device", "Read-only file system")? Bef
 XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way). Never alias
 `oxoffice.pptx` as `pptx` (python-pptx); Windows: `references/install.md`.
 
+
+## Traps at first use
+
+Each one fails at the first call (checked on oxoffice 0.17.0). Look a call up with `ox pptx api WORD` (`api shape picture`,
+`api Slide`: signature, one line, an example) before reading `references/` or the stubs.
+
+- `Presentation(path)` or `Presentation.open(path)`; the module has no `open`. A seekable binary stream works too.
+- `prs.slides`, `slide.shapes`, `slide.comments` are properties: `prs.slides()` raises `TypeError`.
+- A property of one kind of shape (`image`, `table`, `chart`, `text_frame`) raises `ShapeKindError` on another kind
+  (an `AttributeError` and a `ValueError`): `getattr(shape, "image", None)`, or test `shape.has_text_frame`.
+- `slide.shapes` lists the top level: a group's children are in `shape.shapes`, `slide.shapes.walk()` gives all.
+- `font.size = 12` and `space_before = 6` raise `ValueError`: `Pt(12)`. `prs.save("x.pdf")` raises: `prs.to_pdf()`.
+- A text edit retires the paragraphs and runs of that frame: `StaleElementError` (rule 3); write `prs.slides[i]...` again.
+- After an edit, look at only what changed: `ox pptx render NEW.pptx -o look --changed-from OLD.pptx`.
 
 ## Core calls
 
@@ -109,6 +123,7 @@ Code in `references/recipes.md`, run by CI on `deck.pptx`.
 
 - `references/`: `operations.md` (every task as a CLI and Python call; at its end, what to do when a step is blocked
   and how to report a gap), `cli.md`, `python-api.md`, `recipes.md`, `examples.md` (tested), `interop.md`,
-  `install.md`. Before concluding that oxoffice cannot do something, `grep -n -i WORD` its stubs (`_native.pyi`,
-  beside `oxpy -c "import oxoffice.pptx as m; print(m.__file__)"`) and `ox pptx CMD --help`; `ox limitations pptx`
-  lists the known gaps.
+  `install.md`. A call you do not know: `ox pptx api WORD` first. Before concluding that
+  oxoffice cannot do something, run it with other words, then `grep -n -i WORD` the stubs (`_native.pyi`, beside
+  `oxpy -c "import oxoffice.pptx as m; print(m.__file__)"`) and `ox pptx CMD --help`; `ox limitations pptx` lists the
+  known gaps.
