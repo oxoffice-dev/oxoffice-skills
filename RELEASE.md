@@ -10,11 +10,9 @@ Setup and in the README, not in the plugin version.
 - [ ] The oxoffice release the skills name as their floor is out: PyPI `oxoffice==X`, prefix.dev `hadim/oxoffice`.
       `uvx --from oxoffice==X oxoffice --version` prints it.
 - [ ] The skills cite only what that release has, and name the same floor everywhere
-      (`grep -rn 'oxoffice>=\|or later' plugin/skills/*/SKILL.md overlays README.md`).
-- [ ] `plugin/` installs nothing and the auto-install overlay applies (`python tests/check_overlay.py plugin
-      overlays`, also run by CI): the plugin directory refuses a version that downloads.
+      (`grep -rn 'oxoffice>=' plugin README.md`).
 - [ ] This repository's CI is green on the release head (`gh run list -w ci.yml -L 1`): every example against the
-      floor and the latest release from PyPI, every cited name, and every way of `install.md` and of the overlay on Linux,
+      floor and the latest release from PyPI, every cited name, and every install way of `install.md` on Linux,
       macOS and Windows (conda where the runner has it: its job log warns where not).
 - [ ] Nothing of that release is missing from the skills: with it installed, `python tests/check_names.py
       plugin/skills --coverage` gives no gap (a public class, property, method or CLI command no skill names). Not
