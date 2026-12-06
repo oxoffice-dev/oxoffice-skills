@@ -36,3 +36,8 @@ Public repository: nothing specific to a company, a project or a person goes in 
    `oxoffice limitations docx|pptx|xlsx`, not from a page here.
 4. Conventional commits, lowercase subject. Never commit or push unless asked. No attribution lines.
 5. Never leave a document open in Word, PowerPoint or another GUI app.
+6. A trap (a surprise in the API: a value accepted and ignored, an order that matters, a misleading default) is
+   designed away in oxoffice before it is labelled here (oxoffice `CLAUDE.md` rule 11). Before a skill gains a trap
+   or a warning, ask whether oxoffice can remove it; if so, fix it there first. When the fix waits, link the oxoffice
+   issue that asks for it, or open one if none exists. Traps that come from how Word, PowerPoint, Excel or the file
+   format behave need no issue. The skill note goes when the floor release carries the fix.
