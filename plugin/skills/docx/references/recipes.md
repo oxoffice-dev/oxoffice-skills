@@ -31,7 +31,8 @@ doc.save("replaced-py.docx")
 
 **From a bookmark, a comment or a field to its paragraph, and back.** No raw XML: `Bookmark.direct_range` and
 `Comment.anchor` give the place, `Field.anchor` (`doc.fields`) the same for a field. A body index counts tables and content-control blocks as one (`references/python-api.md`, "Three index spaces").
-`direct_range` is None for a bookmark in a table cell or a content-control block: use `Bookmark.range` there.
+`direct_range` is None for a bookmark in a table cell or a content-control block (`Bookmark.range` counts paragraphs through tables, a
+flow index, not a body index): the loop reports those by their text.
 
 ```python
 from oxoffice.docx import Document, RunPosition, RunRange
@@ -49,6 +50,9 @@ body = {it.direct_body_index: it.paragraph for it in doc.story_items
 
 for b in doc.bookmarks:                                    # bookmark -> paragraph
     r = b.direct_range
+    if r is None:                                          # in a table cell or a content-control block: no body index, report it by its text
+        print("bookmark", b.name, "-> inside a table or a control:", b.text[:40])
+        continue
     print("bookmark", b.name, "->", r.start.body_index, body[r.start.body_index].text[:40])
 for c in doc.comments:                                     # comment -> paragraph (a reply has no anchor; c.anchor_issue says why else)
     if c.anchor:
@@ -60,7 +64,8 @@ for f in doc.fields:                                       # field -> paragraph:
 
 print([b.name for b in doc.bookmarks if b.direct_range and b.direct_range.start.body_index == bi])           # and back: from the paragraph
 print([c.id for c in doc.comments if c.anchor and c.anchor.start.item.direct_body_index == bi])              # to its bookmarks and comments
-print([f.instruction for f in doc.fields if f.story_kind == "body" and f.anchor.start.item.direct_body_index == 5])   # and fields (the paragraph at body index 5)
+fi = doc.find_content_index(doc.paragraphs[5])             # another paragraph, the one that carries the REF field
+print([f.instruction for f in doc.fields if f.story_kind == "body" and f.anchor.start.item.direct_body_index == fi])   # and back to its fields
 print([f.physical_page for f in doc.page_of(next(p for p in doc.paragraphs if "three points lower" in p.text))])    # and where it sits: render that page (CLI: ox docx layout --find "three points lower" F)
 ```
 
