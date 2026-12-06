@@ -12,14 +12,14 @@ following, writes names, tables, validation, conditional formats, comments and t
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.16.0 or later: the one installed, else through a package manager; take the first way that works.
+Needs **oxoffice** 0.17.0 or later: the one installed, else through a package manager; take the first way that works.
 Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
 between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.16.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.16.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.16.0' python "$@"; }`.
+   both print 0.17.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.17.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.17.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
@@ -28,6 +28,19 @@ Home full or read-only ("No space left on device", "Read-only file system")? Bef
 `export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python
 XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way). Never alias
 `oxoffice.xlsx` as `openpyxl`.
+
+## Traps at first use
+
+Each one fails at the first call (checked on oxoffice 0.17.0). Look a call up with `ox xlsx api WORD` (`api comment`,
+`api used_range`: signature, one line, an example) before reading `references/` or the stubs.
+
+- `ws.comments`, `ws.used_range`, `ws.validations`, `wb.sheets` are properties: `ws.used_range()` raises `TypeError`.
+  `wb.sheet("Budget")` is a call, by name (`wb.sheet(0)` raises); `wb["Budget"]` and iterating a `Workbook` raise.
+- A row, column or range is A1 text: `ws.insert_rows("12")`, `delete_rows("5:6")` (an `int` raises `TypeError`);
+  `ws.cell("A1")` or a 0-based `(row, col)` tuple, not `ws.cell(1, 1)`; `ws.write("A14", [[...]])` takes rows of rows.
+- No `max_row`, `rows`, `dimensions` or `title`: `ws.used_range`, `ws.values(ws.used_range)`, `ws.name`.
+- `comment.date` is a string (None for a note); `ws.add_thread(..., at=)` takes a `datetime` or that string.
+- `ws.cells(range)` returns only the cells that hold a value; `include_styled=True` adds the styled ones.
 
 ## Core calls
 
@@ -72,18 +85,19 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 2. **Formulas are calculated, for the 110 functions oxoffice knows** (`STDEV`, `RANK`, `XMATCH` are not:
    `references/cli.md`). Each edit recalculates what it changed and what reads it, so `value`, `text`, `csv` and
    `cells` show the new figures. A **skipped** formula (unsupported function, external reference, cycle) and every
-   formula reading it keep an old value: the CLI names them on stderr, Python gives `wb.recalculate().skipped`.
-   Never quote a skipped cell: say so, or work it out in Python. `ox xlsx calc F` lists cached values that differ or
+   formula reading it keep an old value: Python warns (`XlsxWarning`; `wb.recalculate().skipped` lists them), the CLI names them on
+   stderr. Never quote a skipped cell: say so, or work it out in Python. `ox xlsx calc F` lists cached values that differ or
    are skipped (`-o OUT` writes the computed ones): run it on a workbook another program saved before quoting figures. `--no-calc` / `wb.calculation = "manual"` defer the work (then
    `wb.recalculate()`); `--drop-cached-values` empties the cached values for LibreOffice.
 3. **A formula is written as Excel displays it after `=`**: English names, commas (`IF(B2>0,1,0)`; a `;` or a wrong
    argument count raises `ValueError`). An unknown function is accepted (skipped) and `SUM(Nope!B2:B3)` gives `#REF!`:
    check names yourself. Quote a sheet name with a space, a digit start or a symbol: `'Q1 notes'!B2`. A `str` is
-   never a formula: `ws.set_formula(cell, text)`, `Formula(text)`, `--formula`, `{"formula": ...}`. A spilling
-   formula takes `spill=True` / `--spill`, or its range (`spill="J2:J5"`) when not calculated.
+   text, even `"=A1"` (a warning says so): a formula is `ws.set_formula(cell, text)`, `Formula(text)`, `--formula`,
+   `{"formula": ...}`. A spilling one takes `spill=True` / `--spill`; give its range (`spill="J2:J5"`) when it is not
+   calculated, the write warns without one.
 4. **Types are kept.** The CLI `set` and `import-csv` read a CSV field: `007` stays text, `12` is a number,
    `2026-01-05` a date, `TRUE` a boolean (`--text` keeps text). In Python a `str` stays text, an `int` or `float` is a
-   number, a `date` or `datetime` a date (widen the column, else `#####`). `value` is a `float` for numbers *and*
+   number, a `date` or `datetime` a date. `value` is a `float` for numbers *and*
    dates (serial days: `cell.datetime`), a `CellError` for an error, `None` when empty; `cell.text` is what Excel
    displays.
 5. **Addresses**: A1 references (`B3`, `A1:C10`, `A:C`, `2:5`, `'Q1 notes'!B3`) count from 1; in Python a
@@ -95,8 +109,8 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
    they do not model (sparklines, icon sets, slicers, shapes, every cached value); oxoffice keeps it. Hidden sheets
    are real sheets (`wb.sheets`, `state`).
 8. **Comments of an `.xlsx` that people also open in Google Sheets**: a discussion is a thread (`ws.add_thread`,
-   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: before
-   handing back a file either one saved, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
+   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: when a
+   save warns that a thread needs it, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
    (`references/operations.md`, "Comments in Excel and Google Sheets").
 9. **Read a range, not the whole book, when it is large**: `inspect` first, then `cells F RANGE --sheet S`,
    `ws.values(range)`; `grid` and `render` take `--sheet` too.
@@ -171,8 +185,9 @@ mv ledger.new.xlsx ledger.xlsx                         # when both are right
 
 - `references/`: `operations.md` (every task as a CLI and Python call, every `set_style` keyword, the options of
   `render`, `grid`, `filter`; at its end, what to do when a step is blocked and how to report a gap), `cli.md`
-  (commands, output shapes), `python-api.md`, `examples.md` (tested), `install.md`. Before concluding that oxoffice
-  cannot do something, `grep -ni WORD` its stubs (`_native.pyi`, beside `oxpy -c "import oxoffice.xlsx as m;
+  (commands, output shapes), `python-api.md`, `examples.md` (tested), `install.md`. A call you do not know:
+  `ox xlsx api WORD` first. Before concluding that oxoffice cannot do something, run it with other words, then
+  `grep -ni WORD` the stubs (`_native.pyi`, beside `oxpy -c "import oxoffice.xlsx as m;
   print(m.__file__)"`) and `ox xlsx CMD --help`; `ox limitations xlsx` lists the known gaps.
 - Not supported: `.xls`, `.xlsb`, `.ods` (convert them first, say so); making charts, pivot tables, images,
   sparklines or slicers, page breaks and margins (the ones the file holds survive an edit untouched).

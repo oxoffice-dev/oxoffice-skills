@@ -11,14 +11,14 @@ anything finer. Names follow python-docx where they can (`references/python-api.
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.16.0 or later: the one installed, else through a package manager; take the first way that works.
+Needs **oxoffice** 0.17.0 or later: the one installed, else through a package manager; take the first way that works.
 Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
 between tool calls: define them first.
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.16.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.16.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.16.0' python "$@"; }`.
+   both print 0.17.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
+2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.17.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.17.0' python "$@"; }`.
 3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `docx` skill.
@@ -27,6 +27,25 @@ Home full or read-only ("No space left on device", "Read-only file system")? Bef
 `export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python
 XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way). Never alias
 `oxoffice.docx` as `docx` (python-docx).
+
+## Traps at first use
+
+Each one fails at the first call (checked on oxoffice 0.17.0). Look a call up with `ox docx api WORD` (`api comment`,
+`api bookmark range`: signature, one line, an example) before reading `references/` or the stubs.
+
+- `doc.comments`, `.bookmarks`, `.revisions`, `.hyperlinks`, `.styles`, `.tables`, `.sections` are properties:
+  `doc.comments()` raises `TypeError`.
+- `p.style` is the style id (a string, None for the default); the name is `p.style_name`.
+- `table.columns` raises `NotImplementedError`: `table.column_count`, or `len(table.rows[0].cells)` for one row.
+- `add_picture` takes `width` and `height` both, or neither: one raises `DocxError`.
+- `doc.paragraphs` is the paragraphs outside tables: a cell is `doc.tables[i].cell(r, c).text`.
+  `doc.find_content_index(p)` raises `ValueError` for a paragraph in a table, a TOC or a content control.
+- `font.size = 12` raises `ValueError`: `Pt(12)` (rule 9). `doc.save(path)` of the file it was opened from raises
+  `PackageError` (rule 1). A stale handle raises `StaleElementError` (rule 3).
+- From a bookmark, a comment or a field to its paragraph: `Bookmark.range`, `Comment.anchor`, `Field.anchor` of `doc.fields`
+  (recipe below), never raw XML.
+- A part of a long file: `ox docx text F --section "Findings"`, `--grep TEXT --context 2`, `--outline`, not all of it.
+  The page of a text: `ox docx layout --find TEXT F` (Python `doc.page_of(paragraph)`), then `render --pages N`.
 
 ## Core calls
 
@@ -83,8 +102,9 @@ Keys of `text`, `inspect`, `diff`, `replace`, `count`, `validate`: `references/c
 9. **Build lengths with `oxoffice.docx.Pt(...)`, `Inches(...)`, `Twips(...)`**: a bare int is EMU: `font.size = 12`
    and `space_after = 6` raise; a line spacing of `2` is a multiple, a length is exact.
 10. **Embed a font only when its licence allows it** (OFL, Apache 2.0, CC0; a commercial one often does not):
-    `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your statement, oxoffice checks
-    nothing. Unsure: do not embed, tell the user.
+    `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your statement. A face whose
+    `fsType` forbids embedding is refused; `overrides_font_restriction=True` only for a separate licence the user
+    holds. Unsure: do not embed, tell the user.
 
 ## Recipes
 
@@ -92,6 +112,8 @@ Code in `references/recipes.md`, run by CI on `report.docx`.
 
 - **Counted replacements**: `ox docx count F TEXT` says how many to expect, then `replace --map pairs.json` or
   `doc.replace_all([(old, new, n), ...])`: a wrong count writes nothing.
+- **From a bookmark, a comment or a field to its paragraph, and back**: `b.direct_range`, `c.anchor.start.item`,
+  `f.anchor.start.item` for `f` in `doc.fields`; code in `references/recipes.md`.
 - **Update the user's own document in place**, only when they ask for that file (rule 1): save to `NAME.new.docx`,
   `ox docx diff`, `ox docx validate`, `ox docx render --pages N`, look, then `mv`.
 
@@ -99,6 +121,6 @@ Code in `references/recipes.md`, run by CI on `report.docx`.
 
 - `references/`: `operations.md` (every task as a CLI and Python call; at its end, what to do when a step is blocked
   and how to report a gap), `cli.md` (commands, output shapes), `python-api.md`, `examples.md` (tested),
-  `interop.md`, `install.md`. Before concluding that oxoffice cannot do something, `grep -n -i WORD` its stubs
-  (`_native.pyi`, beside `oxpy -c "import oxoffice.docx as m; print(m.__file__)"`) and `ox docx CMD --help`;
-  `ox limitations docx` lists the known gaps.
+  `interop.md`, `install.md`. A call you do not know: `ox docx api WORD` first. Before concluding that oxoffice cannot do something, run
+  it with other words, then `grep -n -i WORD` the stubs (`_native.pyi`, beside `oxpy -c "import oxoffice.docx as m;
+  print(m.__file__)"`) and `ox docx CMD --help`; `ox limitations docx` lists the known gaps.

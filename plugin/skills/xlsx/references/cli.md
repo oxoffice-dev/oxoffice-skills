@@ -1,7 +1,7 @@
 # oxoffice xlsx CLI reference
 
 `ox xlsx <command>`, with `ox` from SKILL.md's Setup (here written `oxoffice xlsx`). Exit codes: 0 success; 1 error,
-with the message on stderr; 2 bad command line; 101 an internal panic (report it). Sheets are named, or numbered from
+with the message on stderr; 2 bad command line; 3 `render` or `convert` with `--strict` when the render left something out, after writing; 101 an internal panic (report it). Sheets are named, or numbered from
 1 (`--sheet NAME|N`); without `--sheet` a command takes the first visible worksheet, except `text` and `comments`,
 which take every sheet. A cell or range may carry its sheet (`'Q1 notes'!B3`, `Budget!A1:C10`) or take `--sheet`.
 Ranges: `B3`, `A1:C10`, `A:C` (whole columns, clipped to the used range), `2:5`.
@@ -34,6 +34,7 @@ then shows an error).
 | `oxoffice xlsx grid [--sheet S]... [--json] F` | per sheet the default column width and row height, each column run's width (characters), each row's height (points) and outline level, and the hidden rows, each hidden `by filter` (what `SUBTOTAL` 1 to 11 leave out) or `by manual`. What the file stores: nothing is measured |
 | `oxoffice xlsx names [--json] F`, `tables [--json] F` | defined names with their scope and formula; tables with sheet, range and columns |
 | `oxoffice xlsx diff [--sheet S]... [--align auto\|none] [--form] [--json] [--exit-code] OLD NEW` | what changed: sheets (added, removed, renamed, moved, state), cells (added, removed, value, formula; `recalculated` when only a producer's cached value differs), comments (added, removed, text, replies, resolved), merged ranges, inserted and deleted rows (aligned, so the cells below are not all changes); `--form` adds the form, one line a change (`B3:C7  style changed  bold false -> true`): cell styles as they look, widths, heights, hidden and outlined columns and rows, the default sizes, validations, conditional formats, note boxes, columns compared at their address. Exit 0; with `--exit-code` 1 when they differ; 2 on an error. At most 100,000 changes are listed, the summary counts all |
+| `oxoffice xlsx api WORD... [--all] [--json]` | the Python names that match all the words, each with signature and one line (`api comment`, `api used_range`, `api Worksheet`); look a call up here before reading the references |
 
 A file that is not a workbook is refused with its way out (`.xls`, `.xlsb`, `.ods`, a Word or PowerPoint file).
 
