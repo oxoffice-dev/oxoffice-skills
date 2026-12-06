@@ -102,8 +102,9 @@ Keys of `text`, `inspect`, `diff`, `replace`, `count`, `validate`: `references/c
 9. **Build lengths with `oxoffice.docx.Pt(...)`, `Inches(...)`, `Twips(...)`**: a bare int is EMU: `font.size = 12`
    and `space_after = 6` raise; a line spacing of `2` is a multiple, a length is exact.
 10. **Embed a font only when its licence allows it** (OFL, Apache 2.0, CC0; a commercial one often does not):
-    `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your statement, oxoffice checks
-    nothing. Unsure: do not embed, tell the user.
+    `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your statement. A face whose
+    `fsType` forbids embedding is refused; `overrides_font_restriction=True` only for a separate licence the user
+    holds. Unsure: do not embed, tell the user.
 
 ## Recipes
 

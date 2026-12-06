@@ -85,18 +85,19 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
 2. **Formulas are calculated, for the 110 functions oxoffice knows** (`STDEV`, `RANK`, `XMATCH` are not:
    `references/cli.md`). Each edit recalculates what it changed and what reads it, so `value`, `text`, `csv` and
    `cells` show the new figures. A **skipped** formula (unsupported function, external reference, cycle) and every
-   formula reading it keep an old value: the CLI names them on stderr, Python gives `wb.recalculate().skipped`.
-   Never quote a skipped cell: say so, or work it out in Python. `ox xlsx calc F` lists cached values that differ or
+   formula reading it keep an old value: Python warns (`XlsxWarning`; `wb.recalculate().skipped` lists them), the CLI names them on
+   stderr. Never quote a skipped cell: say so, or work it out in Python. `ox xlsx calc F` lists cached values that differ or
    are skipped (`-o OUT` writes the computed ones): run it on a workbook another program saved before quoting figures. `--no-calc` / `wb.calculation = "manual"` defer the work (then
    `wb.recalculate()`); `--drop-cached-values` empties the cached values for LibreOffice.
 3. **A formula is written as Excel displays it after `=`**: English names, commas (`IF(B2>0,1,0)`; a `;` or a wrong
    argument count raises `ValueError`). An unknown function is accepted (skipped) and `SUM(Nope!B2:B3)` gives `#REF!`:
    check names yourself. Quote a sheet name with a space, a digit start or a symbol: `'Q1 notes'!B2`. A `str` is
-   never a formula: `ws.set_formula(cell, text)`, `Formula(text)`, `--formula`, `{"formula": ...}`. A spilling
-   formula takes `spill=True` / `--spill`, or its range (`spill="J2:J5"`) when not calculated.
+   text, even `"=A1"` (a warning says so): a formula is `ws.set_formula(cell, text)`, `Formula(text)`, `--formula`,
+   `{"formula": ...}`. A spilling one takes `spill=True` / `--spill`; give its range (`spill="J2:J5"`) when it is not
+   calculated, the write warns without one.
 4. **Types are kept.** The CLI `set` and `import-csv` read a CSV field: `007` stays text, `12` is a number,
    `2026-01-05` a date, `TRUE` a boolean (`--text` keeps text). In Python a `str` stays text, an `int` or `float` is a
-   number, a `date` or `datetime` a date (widen the column, else `#####`). `value` is a `float` for numbers *and*
+   number, a `date` or `datetime` a date. `value` is a `float` for numbers *and*
    dates (serial days: `cell.datetime`), a `CellError` for an error, `None` when empty; `cell.text` is what Excel
    displays.
 5. **Addresses**: A1 references (`B3`, `A1:C10`, `A:C`, `2:5`, `'Q1 notes'!B3`) count from 1; in Python a
@@ -108,8 +109,8 @@ Keys of `inspect`, `diff`, `calc`, `grid`: `references/cli.md`, "Output shapes".
    they do not model (sparklines, icon sets, slicers, shapes, every cached value); oxoffice keeps it. Hidden sheets
    are real sheets (`wb.sheets`, `state`).
 8. **Comments of an `.xlsx` that people also open in Google Sheets**: a discussion is a thread (`ws.add_thread`,
-   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: before
-   handing back a file either one saved, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
+   `comment F thread`), not a note. Excel and Google Sheets each spoil the other's threads when they save: when a
+   save warns that a thread needs it, `wb.repair_threads()` or `ox xlsx repair-threads F -o OUT`
    (`references/operations.md`, "Comments in Excel and Google Sheets").
 9. **Read a range, not the whole book, when it is large**: `inspect` first, then `cells F RANGE --sheet S`,
    `ws.values(range)`; `grid` and `render` take `--sheet` too.

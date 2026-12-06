@@ -97,8 +97,9 @@ Tasks beyond these: `references/operations.md` (the table: CLI, Python, notes fo
    keep placeholders and layouts, never rebuild a deck to change it; a new round of corrections opens the last file
    saved. For Google Slides, `ox pptx check --target google-slides F` first (Recipes).
 7. **Embed a font only when its licence allows embedding** (OFL, Apache 2.0, CC0; a commercial one often does
-   not: `fsType` bit 0x0002). `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your
-   statement, oxoffice checks nothing. Unsure: do not embed, tell the user.
+   not). `FontEmbeddingLicense(authorized=True, identity="OFL-1.1: Example Sans")` is your statement. A face whose
+   `fsType` forbids embedding is refused; `overrides_font_restriction=True` only for a separate licence the user
+   holds. Unsure: do not embed, tell the user.
 8. **Lengths and spacings take `Pt(...)` or `Inches(...)`.** A bare int is EMU: `font.size = 12`,
    `space_before = 6` and `font.spacing = 2` raise `ValueError`; write `Pt(6)`, or a float such as 1.5 for a
    multiple of the line. `prs.save("x.pdf")` raises `ValueError`: a PDF is `prs.to_pdf()`.
