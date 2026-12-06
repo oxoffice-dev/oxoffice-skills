@@ -20,14 +20,15 @@ Public repository: nothing specific to a company, a project or a person goes in 
 
 ## Rules
 
-1. The skills are written and checked with one oxoffice release, the floor their Setup names (`oxoffice>=0.17.0`),
-   and take any later one: a new oxoffice release needs no new plugin while its API stays stable. CI runs the
-   examples against the floor and the latest release. Raise the floor only when the skills start citing something
-   an older release lacks: that changes every place that names it (`grep -rn '0\.16\.0' plugin README.md
-   PRIVACY.md CLAUDE.md tests/README.md`, the current floor) and means checking every command, flag and Python
-   name the skills cite, then publishing per `RELEASE.md`. They hold no script: what an agent needs belongs in oxoffice (its `specs/2026-11-20-skill-helpers-in-the-library.md`).
+1. The skills are written and checked with one oxoffice release, the version their Setup pins (`oxoffice==0.17.0`,
+   also the floor for an oxoffice already installed, which may be later). Nothing is downloaded without the user's
+   yes, and every download fetches exactly that version, never a range (Anthropic's plugin directory refuses a
+   plugin that fetches code that can change after its review). CI runs the examples against the pinned version and
+   the latest release. A new oxoffice release that the skills should fetch means a new plugin version: move the pin
+   everywhere it is named (`grep -rn '0\.17\.0' plugin README.md PRIVACY.md CLAUDE.md tests/README.md`, the current
+   pin), check every command, flag and Python name the skills cite, then publish per `RELEASE.md`. They hold no script: what an agent needs belongs in oxoffice (its `specs/2026-11-20-skill-helpers-in-the-library.md`).
 2. No build here. The examples are the contract with oxoffice: this repository's CI runs every block of every
-   `examples.md` and `recipes.md`, and of each `## Core calls` and `## Recipes`, against the floor and the latest release, checks that every name the skills cite exists, and
+   `examples.md` and `recipes.md`, and of each `## Core calls` and `## Recipes`, against the pinned version and the latest release, checks that every name the skills cite exists, and
    installs oxoffice by every way `install.md` documents on Linux, macOS and Windows (conda where the runner has it), on
    each push, pull request and night
    (`tests/README.md` says how to run it locally). Run it before pushing a change to the skills.
@@ -40,4 +41,4 @@ Public repository: nothing specific to a company, a project or a person goes in 
    designed away in oxoffice before it is labelled here (oxoffice `CLAUDE.md` rule 11). Before a skill gains a trap
    or a warning, ask whether oxoffice can remove it; if so, fix it there first. When the fix waits, link the oxoffice
    issue that asks for it, or open one if none exists. Traps that come from how Word, PowerPoint, Excel or the file
-   format behave need no issue. The skill note goes when the floor release carries the fix.
+   format behave need no issue. The skill note goes when the pinned release carries the fix.
