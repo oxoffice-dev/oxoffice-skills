@@ -42,7 +42,7 @@ Each one fails at the first call (checked on oxoffice 0.17.0). Look a call up wi
   `doc.find_content_index(p)` raises `ValueError` for a paragraph in a table, a TOC or a content control.
 - `font.size = 12` raises `ValueError`: `Pt(12)` (rule 9). `doc.save(path)` of the file it was opened from raises
   `PackageError` (rule 1). A stale handle raises `StaleElementError` (rule 3).
-- From a bookmark, a comment or a field to its paragraph: `Bookmark.range`, `Comment.anchor`, a `field` story item
+- From a bookmark, a comment or a field to its paragraph: `Bookmark.range`, `Comment.anchor`, `Field.anchor` of `doc.fields`
   (recipe below), never raw XML.
 - A part of a long file: `ox docx text F --section "Findings"`, `--grep TEXT --context 2`, `--outline`, not all of it.
   The page of a text: `ox docx layout --find TEXT F` (Python `doc.page_of(paragraph)`), then `render --pages N`.
@@ -111,8 +111,8 @@ Code in `references/recipes.md`, run by CI on `report.docx`.
 
 - **Counted replacements**: `ox docx count F TEXT` says how many to expect, then `replace --map pairs.json` or
   `doc.replace_all([(old, new, n), ...])`: a wrong count writes nothing.
-- **From a bookmark, a comment or a field to its paragraph, and back**: `b.direct_range`, `c.anchor.start.item`, the
-  paragraph item before a `field` item in `doc.story_items`; code in `references/recipes.md`.
+- **From a bookmark, a comment or a field to its paragraph, and back**: `b.direct_range`, `c.anchor.start.item`,
+  `f.anchor.start.item` for `f` in `doc.fields`; code in `references/recipes.md`.
 - **Update the user's own document in place**, only when they ask for that file (rule 1): save to `NAME.new.docx`,
   `ox docx diff`, `ox docx validate`, `ox docx render --pages N`, look, then `mv`.
 

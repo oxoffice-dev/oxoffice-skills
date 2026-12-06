@@ -30,8 +30,7 @@ doc.save("replaced-py.docx")
 ```
 
 **From a bookmark, a comment or a field to its paragraph, and back.** No raw XML: `Bookmark.direct_range` and
-`Comment.anchor` give the place, a `field` item of `doc.story_items` sits right after the paragraph item that holds
-it. A body index counts tables and content-control blocks as one (`references/python-api.md`, "Three index spaces").
+`Comment.anchor` give the place, `Field.anchor` (`doc.fields`) the same for a field. A body index counts tables and content-control blocks as one (`references/python-api.md`, "Three index spaces").
 `direct_range` is None for a bookmark in a table cell or a content-control block: use `Bookmark.range` there.
 
 ```python
@@ -55,21 +54,17 @@ for c in doc.comments:                                     # comment -> paragrap
     if c.anchor:
         item = c.anchor.start.item                         # a StoryItem of any story: item.story.kind, item.direct_body_index, item.text
         print("comment", c.id, "->", item.story.kind, item.direct_body_index, item.text[:40], "|", c.anchor_text)
-holder = None
-for it in doc.story_items:                                 # field -> paragraph: the paragraph item just before it
-    if it.kind == "paragraph":
-        holder = it
-    elif it.kind == "field":
-        print("field", repr(it.text), "->", it.story.kind, holder.text[:40])
+for f in doc.fields:                                       # field -> paragraph: Field.anchor, as Comment.anchor (simple or complex)
+    item = f.anchor.start.item                             # the paragraph where the field begins (f.spans_paragraphs: it ends elsewhere)
+    print("field", f.instruction, repr(f.result), "->", f.story_kind, item.direct_body_index, item.text[:40])
 
 print([b.name for b in doc.bookmarks if b.direct_range and b.direct_range.start.body_index == bi])           # and back: from the paragraph
 print([c.id for c in doc.comments if c.anchor and c.anchor.start.item.direct_body_index == bi])              # to its bookmarks and comments
+print([f.instruction for f in doc.fields if f.story_kind == "body" and f.anchor.start.item.direct_body_index == 5])   # and fields (the paragraph at body index 5)
 print([f.physical_page for f in doc.page_of(next(p for p in doc.paragraphs if "three points lower" in p.text))])    # and where it sits: render that page (CLI: ox docx layout --find "three points lower" F)
 ```
 
-The field leg relies on the order of `doc.story_items`, which the API does not document as a link: a `field` item has no
-`paragraph` and no body index, so the paragraph item listed before it in its story is taken as its holder (true for the
-fields of the test files, in the body and a footer; check `holder.text` against `it.text` when it matters).
+`doc.move_comment(id, f.anchor)` puts a comment on a field's anchor. `ox docx fields list F [--json]` prints the same list.
 
 **Update the user's own document in place**, only when they ask for that file itself: write to a temporary path,
 check it, then replace the original. Render the page that holds the change (`ox docx layout --json F` gives the page
