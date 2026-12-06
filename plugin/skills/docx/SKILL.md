@@ -29,12 +29,13 @@ The guide writes `oxoffice ...` and plain `python`: run them as `ox ...` and `ox
 
 ## Start with the guide
 
-Run `ox docx guide` before the first call on a Word file: the traps at first use, the core calls, the rules that
-prevent damage (never write over the input, counted edits, a check after writing), what to do when a step is
-blocked, and the list of its pages. Then, as needed:
+Run `ox docx guide` before the first call: the traps at first use, the core calls, the rules that prevent
+damage (the first: never write over the input), what to do when a step is blocked, and the list of its pages.
+Then, as needed:
 
-- `ox docx guide tasks`: every task, as a command and its Python call. `ox docx guide WORD...` searches every
-  page (`guide examples comment`); `--all` lifts the length budget.
+- `ox docx guide tasks`: every task, as a command and its Python call (past the length budget, its titles alone:
+  `ox docx guide tasks --all` prints it whole). `ox docx guide WORD...` searches every page
+  (`guide examples comment`).
 - `ox docx api WORD...`: a Python name, its signature and its docstring. `ox docx COMMAND --help`: a command.
 - `ox limitations docx`: what this build cannot do yet, each with a workaround.
 

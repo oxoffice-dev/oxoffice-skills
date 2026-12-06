@@ -75,6 +75,6 @@ sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify <file> --repo oxoffice-dev/oxoffice
 ```
 
-The skills name only `guide`, `api`, `limitations` and `--help`: what to call comes from the guide of the version
-installed (`ox <docx|pptx|xlsx> guide`), so a later oxoffice needs no new skill. Give `ox --version` with any report
-of a bug, which may come from that version.
+The skills name a few commands, which lead to the guide of the version installed (`ox <docx|pptx|xlsx> guide`): what
+to call comes from it, so a later oxoffice needs no new skill. Give `ox --version` with any report of a bug, which
+may come from that version.
