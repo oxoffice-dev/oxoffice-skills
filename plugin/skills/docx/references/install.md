@@ -1,13 +1,12 @@
 # Running oxoffice
 
-oxoffice is a prerequisite of the skills, 0.17.0 or later (they are written and checked with 0.17.0). They use the
-one installed, else get it through a package manager. Every channel carries the same build and the `oxoffice`
-command; the Python channels also carry the `oxoffice` package (`oxoffice.docx`, `oxoffice.pptx`, `oxoffice.xlsx`). SKILL.md's Setup
-tries them in the order below and stops at the first that works. Each way defines two shell functions, `ox` (the
-command) and `oxpy` (a Python that imports oxoffice), to define again at the start of every shell command:
-functions behave the same in bash and zsh, and a path with spaces stays one word inside them. Each function holds
-its whole path, so it does not depend on a variable set beside it, and `oxpy` sets `PYTHONUTF8=1` so that files and
-pipes are read and written in UTF-8 on Windows too.
+oxoffice is a prerequisite of the skills, 0.17.0 or later. They use the one installed, else get it through a package
+manager. Every channel carries the same build and the `oxoffice` command; the Python channels also carry the
+`oxoffice` package (`oxoffice.docx`, `oxoffice.pptx`, `oxoffice.xlsx`). SKILL.md's Setup tries them in the order below
+and stops at the first that works. Each way defines two shell functions, `ox` (the command) and `oxpy` (a Python that
+imports oxoffice), to define again at the start of every shell command: functions behave the same in bash and zsh, and
+a path with spaces stays one word inside them. Each function holds its whole path, so it does not depend on a variable
+set beside it, and `oxpy` sets `PYTHONUTF8=1` so that files and pipes are read and written in UTF-8 on Windows too.
 
 When the home directory is full or read-only ("No space left on device", "Read-only file system" from `uvx`,
 `uv run`, `pip` or `python3 -m venv`), point uv's and the venv's folders to `/tmp` first, in the same shell command
@@ -76,6 +75,6 @@ sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify <file> --repo oxoffice-dev/oxoffice
 ```
 
-The references cite what 0.17.0 has. A later version keeps it as long as oxoffice's API stays stable, but may
-differ: when a cited command or name fails, check it with `ox <docx|pptx|xlsx> <command> --help`, a Python name in the
-type stubs, and give `ox --version` with any report of a bug, which may come from that version.
+The skills name only `guide`, `api`, `limitations` and `--help`: what to call comes from the guide of the version
+installed (`ox <docx|pptx|xlsx> guide`), so a later oxoffice needs no new skill. Give `ox --version` with any report
+of a bug, which may come from that version.

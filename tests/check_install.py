@@ -1,6 +1,6 @@
-"""Run every way of installing oxoffice that the skills document (references/install.md, the same in both skills),
-as written, and check that each gives the version the skills ask for, their floor (`oxoffice>=X` in their Setup) or
-a later one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
+"""Run every way of installing oxoffice that the skills document (references/install.md, the same in the three
+skills), as written, and check that each gives the version the skills ask for, their floor (`oxoffice>=X` in their
+Setup) or a later one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
 
     python tests/check_install.py plugin/skills
 

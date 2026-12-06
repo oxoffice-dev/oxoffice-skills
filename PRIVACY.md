@@ -1,7 +1,7 @@
 # Privacy
 
-oxoffice-skills is a Claude plugin: three skills and their references, documentation and examples only. It has no
-server, no account and no telemetry.
+oxoffice-skills is a Claude plugin: three skills and the page that says how to install oxoffice, documentation
+only. It has no server, no account and no telemetry.
 
 ## What the plugin collects
 
