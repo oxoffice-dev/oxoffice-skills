@@ -11,8 +11,10 @@ for there too. It keeps no copy of your documents and records nothing about you 
 ## What leaves your machine
 
 - **Nothing from your documents.** oxoffice runs locally and makes no network request.
-- **No download.** The plugin fetches and installs nothing: the skills use the oxoffice (0.17.0 or later) already
-  on your machine, and when it is missing they tell you how to install it yourself.
+- **One download, when oxoffice is missing.** The skills use the oxoffice (0.17.0 or later) already on your
+  machine; otherwise they fetch it once from the channel they find (PyPI through `uv` or `pip`, the prefix.dev conda
+  channel through `pixi` or `conda`). That request carries none of your data, and the service's own privacy
+  statement applies to it.
 - **Your conversation with Claude.** When Claude reads a document through these skills, the text it reads becomes
   part of your conversation, which the Claude product you use handles under its own terms and privacy policy.
   The plugin adds no other destination.
