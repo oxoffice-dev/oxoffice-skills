@@ -12,16 +12,24 @@ following, writes names, tables, validation, conditional formats, comments and t
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.17.0 or later: the one installed, else through a package manager; take the first way that works.
-Each defines two shell functions (bash, zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost
-between tool calls: define them first.
+Needs **oxoffice** 0.17.0 or later (written and checked with 0.17.0). Each way defines two shell functions (bash,
+zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost between tool calls: define them first.
+**Nothing is downloaded without the user's yes.**
 
 1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
    both print 0.17.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **uv**: `ox() { uvx --python '>=3.10' --from 'oxoffice>=0.17.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.17.0' python "$@"; }`.
-3. **pip in a virtual environment of its own, pixi, conda, Windows**: `references/install.md`.
-4. **None works**: tell the user in one line that oxoffice is missing and how to install it (official ways:
+2. **Approved before** (a yes in this or an earlier session; no download, do not ask again):
+   `uvx --offline --from 'oxoffice==0.17.0' oxoffice --version` prints 0.17.0, from uv's cache: the functions of
+   way 3, each with `--offline` after `uvx` and `uv run`. Fetched through pip, pixi or conda: `references/install.md`.
+3. **Missing: ask once.** One short message, in the user's language, then wait for an explicit yes, e.g. "Word,
+   PowerPoint and Excel files go best with oxoffice: a fast, local tool that keeps their formatting, comments and
+   tracked changes as Office does. Install oxoffice 0.17.0 (about 30 MB, from PyPI through uv, kept out of your
+   project)? You will not be asked again." On yes, define
+   `ox() { uvx --python '>=3.10' --from 'oxoffice==0.17.0' oxoffice "$@"; }`,
+   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice==0.17.0' python "$@"; }`
+   (uv also fetches a Python 3.10 or later if none is found). No uv, or pip, pixi or conda preferred:
+   `references/install.md`, same yes first.
+4. **No yes, or none works**: tell the user how to install oxoffice (official ways:
    https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `xlsx` skill.
 
 Home full or read-only ("No space left on device", "Read-only file system")? Before the functions, in every call:

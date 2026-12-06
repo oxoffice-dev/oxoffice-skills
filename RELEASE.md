@@ -3,16 +3,20 @@
 The plugin is published from `main` through the marketplace of this repository
 (`/plugin marketplace add oxoffice-dev/oxoffice-skills`). Versions are dates, `YYYY.M.D` (`2026.11.21`), and a
 second one on the same day adds a number (`2026.11.21.2`). The oxoffice version the skills run is named in their
-Setup and in the README, not in the plugin version.
+Setup and in the README, not in the plugin version. Each oxoffice release the skills should fetch means a new
+plugin version: the skills pin one exact release (`CLAUDE.md`, rule 1). Once published, a version is picked up by
+the plugin directory from `main`; before the plugin is first listed, select "Submit latest version" on its
+submission page.
 
 ## Before
 
-- [ ] The oxoffice release the skills name as their floor is out: PyPI `oxoffice==X`, prefix.dev `hadim/oxoffice`.
+- [ ] The oxoffice release the skills pin is out: PyPI `oxoffice==X`, prefix.dev `hadim/oxoffice`.
       `uvx --from oxoffice==X oxoffice --version` prints it.
-- [ ] The skills cite only what that release has, and name the same floor everywhere
-      (`grep -rn 'oxoffice>=' plugin README.md`).
+- [ ] The skills cite only what that release has, and pin the same version everywhere, with no range in a command
+      that downloads (`grep -rn 'oxoffice[>=]=' plugin README.md` gives only `oxoffice==X`).
+- [ ] Nothing in `plugin/` downloads or runs code without the user's yes (the directory's security scan refuses it).
 - [ ] This repository's CI is green on the release head (`gh run list -w ci.yml -L 1`): every example against the
-      floor and the latest release from PyPI, every cited name, and every install way of `install.md` on Linux,
+      pinned version and the latest release from PyPI, every cited name, and every install way of `install.md` on Linux,
       macOS and Windows (conda where the runner has it: its job log warns where not).
 - [ ] Nothing of that release is missing from the skills: with it installed, `python tests/check_names.py
       plugin/skills --coverage` gives no gap (a public class, property, method or CLI command no skill names). Not

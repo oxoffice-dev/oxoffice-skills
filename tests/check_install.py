@@ -1,6 +1,6 @@
 """Run every way of installing oxoffice that the skills document (references/install.md, the same in both skills),
-as written, and check that each gives the version the skills ask for, their floor (`oxoffice>=X` in their Setup) or
-a later one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
+as written, and check that each gives exactly the version the skills pin (`oxoffice==X` in their Setup), never a later
+one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
 
     python tests/check_install.py plugin/skills
 
@@ -24,9 +24,9 @@ WINDOWS = sys.platform == "win32"
 BASH = shutil.which("bash")
 
 
-def floor():
-    found = {v for f in SKILLS.glob("*/SKILL.md") for v in re.findall(r"oxoffice>=(\d+\.\d+\.\d+)", f.read_text())}
-    assert len(found) == 1, f"the skills ask for {sorted(found) or 'no version'}, expected one floor"
+def pinned():
+    found = {v for f in SKILLS.glob("*/SKILL.md") for v in re.findall(r"oxoffice==(\d+\.\d+\.\d+)", f.read_text())}
+    assert len(found) == 1, f"the skills pin {sorted(found) or 'no version'}, expected one version"
     return found.pop()
 
 
@@ -56,14 +56,14 @@ EXPECTED = {"uv", "pip in a virtual environment", "pixi", "conda"}
 
 
 def check(version, has_oxpy):
-    """Lines that fail unless `ox` (and `oxpy`) give `version` or a later one. Python on Windows ends a piped line
+    """Lines that fail unless `ox` (and `oxpy`) give exactly `version`. Python on Windows ends a piped line
     with CR, and /dev/stderr does not exist there when the output is captured: each answer goes through a variable."""
     strip = '| tr -d "\\r")"; echo "$v"'
-    at_least = f'[ "$(printf "%s\\n" "{version}" "$v" | sort -V | head -n 1)" = "{version}" ]'
-    lines = [f'v="$(ox --version {strip}', '[ "${v#oxoffice }" != "$v" ]', 'v="${v#oxoffice }"', at_least]
+    exact = f'[ "$v" = "{version}" ]'
+    lines = [f'v="$(ox --version {strip}', '[ "${v#oxoffice }" != "$v" ]', 'v="${v#oxoffice }"', exact]
     if has_oxpy:
         code = "import oxoffice, oxoffice.docx, oxoffice.pptx, oxoffice.xlsx; print(oxoffice.__version__)"
-        lines += [f"v=\"$(oxpy -c '{code}' {strip}", at_least]
+        lines += [f"v=\"$(oxpy -c '{code}' {strip}", exact]
     return "\n".join(lines) + "\n"
 
 
@@ -75,7 +75,7 @@ def run(title, script, env):
 
 
 def main():
-    version = floor()
+    version = pinned()
     text = (SKILLS / "docx" / "references" / "install.md").read_text()
     for name in ("pptx", "xlsx"):
         assert text == (SKILLS / name / "references" / "install.md").read_text(), f"install.md of docx and {name} differ"

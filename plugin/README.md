@@ -33,8 +33,9 @@ python-pptx, openpyxl or hand-written XML.
 - ✍️ **Safe edits**: counted find and replace across runs, text edited without losing its formatting, and the input
   never written over.
 - 🔍 **Real tracked changes**: list, accept and reject revisions, and build a redline of two versions.
-- 📌 **Stable, not frozen**: the skills are written and checked with oxoffice 0.17.0 and run any later release,
-  so a new oxoffice does not wait for a new plugin; CI runs every example against both, every night.
+- 📌 **Pinned, asked first**: the skills are written and checked with oxoffice 0.17.0. They run the one you have
+  (0.17.0 or later), and when it is missing they fetch exactly 0.17.0, only after your yes; CI runs every example
+  against 0.17.0 and the latest release, every night.
 - 🧪 **Examples that run**: every example of the skills runs on each push to oxoffice's `main`, against the build
   of that commit.
 - 📗 **Workbooks without losing anything**: cells, formulas, styles and notes are read as Excel shows them, edited in
@@ -55,16 +56,17 @@ In Claude Code:
 ```
 
 oxoffice is the one prerequisite, 0.17.0 or later (the skills are written and checked with 0.17.0). The skills use
-the `oxoffice` already installed, else get it through `uv`, `pip`, `pixi` or `conda`. Without any of them, they
-tell you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and
-fall back to the built-in Word, PowerPoint and Excel skills meanwhile.
+the `oxoffice` already installed. When it is missing, Claude asks you before anything is downloaded, and on your yes
+fetches exactly 0.17.0 through `uv`, `pip`, `pixi` or `conda`. Without your yes, or without any of them, it tells
+you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and falls
+back to the built-in Word, PowerPoint and Excel skills meanwhile.
 
 oxoffice itself is also available on its own, for use outside the skills:
 
 | Channel | Command |
 | --- | --- |
-| 🐍 PyPI | `pip install oxoffice`, `uv add oxoffice` or `uv tool install oxoffice` |
-| 🟢 conda | `pixi global install -c https://prefix.dev/hadim/oxoffice -c conda-forge oxoffice` |
+| 🐍 PyPI | `pip install oxoffice==0.17.0`, `uv add oxoffice==0.17.0` or `uv tool install oxoffice==0.17.0` |
+| 🟢 conda | `pixi global install -c https://prefix.dev/hadim/oxoffice -c conda-forge oxoffice==0.17.0` |
 | 📦 GitHub release | the [releases page](https://github.com/oxoffice-dev/oxoffice/releases), with checksums and a signed build provenance |
 | 🐚 Installers | the shell and PowerShell installers, in oxoffice's own [install instructions](https://github.com/oxoffice-dev/oxoffice#-install) |
 
