@@ -9,34 +9,24 @@ oxoffice reads and writes the presentation package natively, keeps every part it
 lays text out with its own line breaker and renders slides itself (no LibreOffice): the `oxoffice pptx` CLI for
 whole decks, the `oxoffice.pptx` Python module for anything finer (main names as in python-pptx, not all). Use them
 for every .pptx task. `oxoffice limitations pptx` lists what it cannot do yet; report any new gap (`references/operations.md`, last section).
+Never alias `oxoffice.pptx` as `pptx` (python-pptx).
 
 ## Setup, once per session
 
-Needs **oxoffice** 0.17.0 or later (written and checked with 0.17.0). Each way defines two shell functions (bash,
-zsh), `ox` (the CLI) and `oxpy` (a Python with oxoffice); shell state is lost between tool calls: define them first.
-**Nothing is downloaded without the user's yes.**
+Needs **oxoffice** 0.17.0 or later, already installed: this skill downloads and installs nothing. Define two shell
+functions (bash, zsh) first in every call, since shell state is lost between tool calls: `ox`, the CLI, and `oxpy`,
+a Python with oxoffice.
 
-1. **Already installed**: `oxoffice --version` and `python3 -c "import oxoffice; print(oxoffice.__version__)"`
-   both print 0.17.0 or later: `ox() { oxoffice "$@"; }; oxpy() { PYTHONUTF8=1 python3 "$@"; }`. Older: leave it.
-2. **Approved before** (a yes in this or an earlier session; no download, do not ask again):
-   `uvx --offline --from 'oxoffice==0.17.0' oxoffice --version` prints 0.17.0, from uv's cache: the functions of
-   way 3, each with `--offline` after `uvx` and `uv run`. Fetched through pip, pixi or conda: `references/install.md`.
-3. **Missing: ask once.** One short message, in the user's language, then wait for an explicit yes, e.g. "Word,
-   PowerPoint and Excel files go best with oxoffice: a fast, local tool that keeps their formatting, comments and
-   tracked changes as Office does. Install oxoffice 0.17.0 (about 30 MB, from PyPI through uv, kept out of your
-   project)? You will not be asked again." On yes, define
-   `ox() { uvx --python '>=3.10' --from 'oxoffice==0.17.0' oxoffice "$@"; }`,
-   `oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice==0.17.0' python "$@"; }`
-   (uv also fetches a Python 3.10 or later if none is found). No uv, or pip, pixi or conda preferred:
-   `references/install.md`, same yes first.
-4. **No yes, or none works**: tell the user how to install oxoffice (official ways:
-   https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `pptx` skill.
-
-Home full or read-only ("No space left on device", "Read-only file system")? Before the functions, in every call:
-`export UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/tmp/uv-tools UV_PYTHON_INSTALL_DIR=/tmp/uv-python
-XDG_DATA_HOME=/tmp/xdg-data XDG_CACHE_HOME=/tmp/xdg-cache` (the last one is for the pip way). Never alias
-`oxoffice.pptx` as `pptx` (python-pptx); Windows: `references/install.md`.
-
+1. **The command**: `oxoffice --version` prints 0.17.0 or later: `ox() { oxoffice "$@"; }`.
+2. **The Python**: `python3 -c "import oxoffice; print(oxoffice.__version__)"` prints 0.17.0 or later:
+   `oxpy() { PYTHONUTF8=1 python3 "$@"; }`, and `ox() { python3 -m oxoffice "$@"; }` when step 1 found no command.
+   Else the Python of the environment the command lives in: for a uv tool,
+   `oxpy() { PYTHONUTF8=1 "$(uv tool dir)/oxoffice/bin/python" "$@"; }`; a pixi global tool, a command with no
+   Python, Windows: `references/install.md`.
+3. **Missing or older**: never install or upgrade it yourself. Tell the user in one short message, in their
+   language: oxoffice is open source (MIT), runs on their machine with no network call, its releases are built in
+   public CI with a signed provenance, and it installs in one command with uv, pip, pixi or conda
+   (https://github.com/oxoffice-dev/oxoffice#-install). Meanwhile do the task with the built-in `pptx` skill.
 
 ## Traps at first use
 

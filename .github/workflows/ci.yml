@@ -1,17 +1,20 @@
 name: CI
 
-# The skills are written with one oxoffice release, the version they pin
-# (`oxoffice==X` in their Setup): every way they download it fetches exactly
-# that one, and an oxoffice already installed is used when it is that one or
-# later. They promise two things, checked on every push to main, every pull
-# request and every night (a new oxoffice release can break an installed
-# later one without a change here):
-# - every way of installing oxoffice that references/install.md documents
-#   gives exactly the pinned version, on Linux, macOS and Windows
-#   (tests/check_install.py; conda only where the runner has it);
+# The skills are written with one oxoffice release, their floor ("X or
+# later" in their Setup), and take any later one. The published plugin
+# installs nothing; overlays/auto-install holds the ways that do, for a team
+# that distributes its own copy. Three promises, checked on every push to
+# main, every pull request and every night (a new oxoffice release can break
+# them without a change here):
+# - every way references/install.md finds an installed oxoffice, and every
+#   way the overlay installs it, gives the floor or a later version, on
+#   Linux, macOS and Windows (tests/check_install.py; conda only where the
+#   runner has it);
+# - plugin/skills names no command that downloads or installs, and the
+#   overlay applies to a copy of the plugin (tests/check_overlay.py);
 # - every example of the skills runs and writes what it says, and every name
-#   the skills cite exists, against the pinned version and
-#   against the latest release (tests/README.md).
+#   the skills cite exists, against the floor and against the latest release
+#   (tests/README.md).
 
 on:
   push:
@@ -63,10 +66,10 @@ jobs:
           if [ -n "${CONDA:-}" ]; then
             if [ "$RUNNER_OS" = Windows ]; then echo "$CONDA/Scripts" >> "$GITHUB_PATH"; else echo "$CONDA/condabin" >> "$GITHUB_PATH"; fi
           fi
-      - name: Every documented way gives the pinned version
+      - name: Every documented way gives the floor or a later version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tests/check_install.py plugin/skills
+        run: python tests/check_install.py plugin/skills overlays/auto-install
 
   examples:
     name: Examples (oxoffice ${{ matrix.oxoffice }})
@@ -75,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        oxoffice: [pinned, latest]
+        oxoffice: [floor, latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,15 +86,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install oxoffice, the pinned or the latest release
+      - name: Install oxoffice, the floor or the latest release
         id: install
         env:
           WHICH: ${{ matrix.oxoffice }}
         run: |
-          pins="$(grep -ohE 'oxoffice==[0-9]+\.[0-9]+\.[0-9]+' plugin/skills/*/SKILL.md | sort -u)"
-          [ "$(wc -l <<< "$pins")" -eq 1 ] || { echo "::error::the skills pin: $pins"; exit 1; }
+          floors="$(grep -ohE 'oxoffice>=[0-9]+\.[0-9]+\.[0-9]+' overlays/auto-install/*.md | sort -u)"
+          [ "$(wc -l <<< "$floors")" -eq 1 ] || { echo "::error::the skills ask for: $floors"; exit 1; }
           python -m pip install --require-hashes -r tests/requirements.txt
-          if [ "$WHICH" = pinned ]; then python -m pip install "$pins"; else python -m pip install "oxoffice>=${pins#oxoffice==}"; fi
+          if [ "$WHICH" = floor ]; then python -m pip install "oxoffice==${floors#oxoffice>=}"; else python -m pip install "$floors"; fi
           oxoffice --version
       - name: Run the examples
         timeout-minutes: 15
@@ -101,6 +104,9 @@ jobs:
             --fixtures "$RUNNER_TEMP/skills/fixtures" --work "$RUNNER_TEMP/skills"
       - name: Check what they wrote
         run: python tests/check_outputs.py "$RUNNER_TEMP/skills"
+      - name: The plugin installs nothing, the overlay applies
+        if: ${{ !cancelled() }}
+        run: python tests/check_overlay.py plugin overlays
       - name: Check the names the skills cite
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python tests/check_names.py plugin/skills

@@ -33,9 +33,8 @@ python-pptx, openpyxl or hand-written XML.
 - ✍️ **Safe edits**: counted find and replace across runs, text edited without losing its formatting, and the input
   never written over.
 - 🔍 **Real tracked changes**: list, accept and reject revisions, and build a redline of two versions.
-- 📌 **Pinned, asked first**: the skills are written and checked with oxoffice 0.17.0. They run the one you have
-  (0.17.0 or later), and when it is missing they fetch exactly 0.17.0, only after your yes; CI runs every example
-  against 0.17.0 and the latest release, every night.
+- 📌 **Stable, not frozen**: the skills are written and checked with oxoffice 0.17.0 and run any later release,
+  so a new oxoffice does not wait for a new plugin; CI runs every example against both, every night.
 - 🧪 **Examples that run**: every example of the skills runs on each push to oxoffice's `main`, against the build
   of that commit.
 - 📗 **Workbooks without losing anything**: cells, formulas, styles and notes are read as Excel shows them, edited in
@@ -43,6 +42,8 @@ python-pptx, openpyxl or hand-written XML.
   (110 functions, dynamic arrays and `LAMBDA` included; the rest is told as skipped), sheets, rows and columns move with every reference
   following, names, tables, validation, conditional formats and comments are written, two workbooks are compared, and
   a workbook renders to PDF or PNG.
+- 🔐 **Nothing behind your back**: the plugin downloads and installs nothing, oxoffice runs on your machine with no
+  network call, and its releases are built in public CI with checksums and a signed provenance.
 - 🩹 **Honest about gaps**: `oxoffice limitations` lists what the build cannot do yet, each with a workaround, and
   the skills hand that one step to the built-in skills.
 
@@ -55,18 +56,17 @@ In Claude Code:
 /plugin install oxoffice@oxoffice-skills
 ```
 
-oxoffice is the one prerequisite, 0.17.0 or later (the skills are written and checked with 0.17.0). The skills use
-the `oxoffice` already installed. When it is missing, Claude asks you before anything is downloaded, and on your yes
-fetches exactly 0.17.0 through `uv`, `pip`, `pixi` or `conda`. Without your yes, or without any of them, it tells
-you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and falls
-back to the built-in Word, PowerPoint and Excel skills meanwhile.
-
-oxoffice itself is also available on its own, for use outside the skills:
+oxoffice is the one prerequisite, 0.17.0 or later (the skills are written and checked with 0.17.0): install it
+first, by one of the channels below. The plugin downloads and installs nothing: the skills use the `oxoffice`
+already on your machine, and when it is missing they tell you how to install it from its
+[official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and fall back to the built-in Word,
+PowerPoint and Excel skills meanwhile. PyPI and conda carry the Python package the skills use for finer edits; a
+release binary carries the command only.
 
 | Channel | Command |
 | --- | --- |
-| 🐍 PyPI | `pip install oxoffice==0.17.0`, `uv add oxoffice==0.17.0` or `uv tool install oxoffice==0.17.0` |
-| 🟢 conda | `pixi global install -c https://prefix.dev/hadim/oxoffice -c conda-forge oxoffice==0.17.0` |
+| 🐍 PyPI | `pip install oxoffice`, `uv add oxoffice` or `uv tool install oxoffice` |
+| 🟢 conda | `pixi global install -c https://prefix.dev/hadim/oxoffice -c conda-forge oxoffice` |
 | 📦 GitHub release | the [releases page](https://github.com/oxoffice-dev/oxoffice/releases), with checksums and a signed build provenance |
 | 🐚 Installers | the shell and PowerShell installers, in oxoffice's own [install instructions](https://github.com/oxoffice-dev/oxoffice#-install) |
 
@@ -84,8 +84,7 @@ Details in [`skills/docx/references/install.md`](skills/docx/references/install.
 ## 🔒 Privacy
 
 No server, no account, no telemetry. Your documents never leave your machine: oxoffice runs locally and makes
-no network request. The one download is oxoffice itself, once, when no copy is found: from PyPI through uv or
-pip, or from prefix.dev through pixi or conda, and it carries none of your data.
+no network request, and the plugin downloads nothing.
 See [PRIVACY.md](https://github.com/oxoffice-dev/oxoffice-skills/blob/main/PRIVACY.md).
 
 ## 📄 License
