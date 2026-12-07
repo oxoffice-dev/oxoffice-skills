@@ -10,7 +10,7 @@ Setup and in the README, not in the plugin version.
 - [ ] The oxoffice release the skills name as their floor is out: PyPI `oxoffice==X`, prefix.dev `hadim/oxoffice`.
       `uvx --from oxoffice==X oxoffice --version` prints it.
 - [ ] The skills name only commands that release has, and the same floor everywhere
-      (`grep -rn 'oxoffice>=' plugin README.md`).
+      (`grep -rhoE 'oxoffice>=[0-9.]+' plugin | sort -u` prints one line; `CLAUDE.md` rule 1 greps the others).
 - [ ] This repository's CI is green on the release head (`gh run list -w ci.yml -L 1`): the text of the skills,
       every command they name against the floor and the latest release from PyPI, and every install way of
       `install.md` on Linux, macOS and Windows (conda where the runner has it: its job log warns where not).

@@ -8,8 +8,8 @@ pull request and every night:
 
 | File | What |
 | --- | --- |
-| `check_install.py` | runs every way of installing oxoffice that `references/install.md` documents, as written (Git Bash substitutions on Windows), and checks `ox --version` and `oxpy` give the floor or a later version; Linux, macOS, Windows (conda only where the runner has it, with a warning elsewhere) |
-| `check_skills.py` | each `SKILL.md` is at most 4 KiB, its name is its folder, its description is under 800 characters, it sends the agent to `ox <format> guide`, the only page under `references/` is `install.md`, and the three bodies are one text once the words of their format are put back; `--commands` also runs every `ox ...` command a `SKILL.md` names (`--help` for a command path, a `guide` call as written) and looks for each flag it names in that command's help |
+| `check_install.py` | runs every way of installing oxoffice that `references/install.md` documents, as written (Git Bash substitutions on Windows), and checks `ox --version` and `oxpy` give the floor or a later version (a way that keeps an environment runs first with an older release, which it must raise); Linux, macOS, Windows (conda only where the runner has it, with a warning elsewhere) |
+| `check_skills.py` | each `SKILL.md` is at most 4 KiB, its name is its folder, its description is under 800 characters, it sends the agent to `ox <format> guide`, the only page under `references/` is `install.md`, and the three bodies are one text once the words of their format are put back; `--commands` also runs every `ox ...` command a `SKILL.md` names: a `guide`, `limitations` or `python` call as written (a guide search that finds nothing fails), any other command path with `--help`, where each flag it names must appear |
 
 Locally, in a new virtual environment (a few seconds for the skills, a few minutes for the install ways):
 

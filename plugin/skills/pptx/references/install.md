@@ -32,11 +32,13 @@ export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment o
    oxpy() { PYTHONUTF8=1 uv run --no-project --python '>=3.10' --with 'oxoffice>=0.18.0' python "$@"; }
    ```
 
-3. **pip in a virtual environment** of its own, outside the user's folder (the Python must be 3.10 or later):
+3. **pip in a virtual environment** of its own, outside the user's folder (the Python must be 3.10 or later);
+   `pip install` raises an older oxoffice left there and downloads nothing when it is recent enough:
 
    ```bash
    V="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv"
-   [ -x "$V/bin/oxoffice" ] || { python3 -m venv "$V" && "$V/bin/pip" install -q 'oxoffice>=0.18.0'; }
+   [ -x "$V/bin/pip" ] || python3 -m venv "$V"
+   "$V/bin/pip" install -q --disable-pip-version-check 'oxoffice>=0.18.0'
    ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/oxoffice" "$@"; }
    oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-venv/bin/python" "$@"; }
    ```
@@ -49,11 +51,12 @@ export XDG_CACHE_HOME=/tmp/xdg-cache      # also moves the virtual environment o
    oxpy() { PYTHONUTF8=1 pixi exec -c https://prefix.dev/hadim/oxoffice -c conda-forge -s 'oxoffice>=0.18.0' python "$@"; }
    ```
 
-   **conda**, in an environment of its own:
+   **conda**, in an environment of its own, created the first time and raised to the floor after:
 
    ```bash
    C="${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda"
-   [ -x "$C/bin/python" ] || conda create -y -q -p "$C" --override-channels \
+   [ -x "$C/bin/python" ] && verb=install || verb=create
+   conda "$verb" -y -q -p "$C" --override-channels \
        -c https://repo.prefix.dev/hadim/oxoffice -c conda-forge 'oxoffice>=0.18.0'
    ox() { "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda/bin/python" -m oxoffice "$@"; }
    oxpy() { PYTHONUTF8=1 "${XDG_CACHE_HOME:-$HOME/.cache}/oxoffice-conda/bin/python" "$@"; }

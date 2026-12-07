@@ -24,8 +24,8 @@ imports oxoffice); shell state is lost between tool calls: define them first.
 4. **None works**: tell the user in one line that oxoffice is missing and how to install it
    (https://github.com/oxoffice-dev/oxoffice#-install), then do the task with the built-in `docx` skill.
 
-The guide writes `oxoffice ...` and plain `python`: run them as `ox ...` and `oxpy ...` (`python - <<'EOF'` as
-`oxpy - <<'EOF'`, `"$(oxoffice python)"` as `oxpy`).
+The guide writes `oxoffice ...` and `"$(oxoffice python)"`: run them as `ox ...` and `oxpy`, and its Python
+blocks as `oxpy - <<'EOF'`.
 
 ## Start with the guide
 
@@ -35,7 +35,7 @@ Then, as needed:
 
 - `ox docx guide tasks`: every task, as a command and its Python call (past the length budget, its titles alone:
   `ox docx guide tasks --all` prints it whole). `ox docx guide WORD...` searches every page
-  (`guide examples comment`).
+  (`ox docx guide examples comment`).
 - `ox docx api WORD...`: a Python name, its signature and its docstring. `ox docx COMMAND --help`: a command.
 - `ox limitations docx`: what this build cannot do yet, each with a workaround.
 

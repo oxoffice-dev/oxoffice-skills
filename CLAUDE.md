@@ -7,7 +7,7 @@ Public repository: nothing specific to a company, a project or a person goes in 
 ## Map
 
 - `plugin/`: what users install. Manifest (`.claude-plugin/plugin.json`), skills, icon and README pictures.
-- `plugin/skills/<name>/SKILL.md`: what an agent reads first, about 2 kB (`tests/check_skills.py` caps it at 4 KiB):
+- `plugin/skills/<name>/SKILL.md`: what an agent reads first, about 3 kB (`tests/check_skills.py` caps it at 4 KiB):
   the description that triggers it (under 800 characters), why oxoffice can be trusted, the Setup (the order in
   which it finds or installs oxoffice) and "run `ox <name> guide` first". The three bodies are one text with the
   words of their format. `references/install.md` (the same in the three) is the only other page.

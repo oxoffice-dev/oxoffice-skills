@@ -62,7 +62,7 @@ def check_text():
         for page in sorted(set(re.findall(r"references/([\w.-]+)", body))):
             if not (SKILLS / fmt / "references" / page).is_file():
                 problems.append(f"{fmt}/SKILL.md: names references/{page}, which does not exist")
-        pages = sorted(p.name for p in (SKILLS / fmt / "references").iterdir())
+        pages = sorted(p.name for p in (SKILLS / fmt / "references").iterdir() if not p.name.startswith("."))
         if pages != ["install.md"]:
             problems.append(f"{fmt}/references: {pages}, expected install.md alone (the rest is in the guide)")
         for i, word in enumerate(words):
@@ -89,6 +89,12 @@ def cited():
     return sorted(out)
 
 
+# Calls whose output is the point run as written: a guide page or search (one that finds nothing fails), the
+# limitations, `python`, a bare flag (`--version`). Any other command path is asked for its help, where each flag
+# the skill names must appear.
+AS_WRITTEN = {"limitations", "python"}
+
+
 def run(args):
     proc = subprocess.run(OX + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
     return proc.returncode, proc.stdout + proc.stderr
@@ -101,20 +107,19 @@ def check_commands():
     for fmt, words in found:
         path = [w for w in words if not w.startswith("-")]
         flags = [w for w in words if w.startswith("-")]
-        guide = len(path) > 1 and path[1] == "guide"
-        # A guide call runs as written; any other command path is asked for its help.
-        command = path[:2] if guide else path
-        code, out = run(command + ["--help"]) if command else run(["--help"])
-        if code != 0:
-            problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(command)} --help` fails: {out.strip()[-300:]}")
-            continue
-        for flag in flags:
-            if flag != "--help" and not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", out):
-                problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(command)}` has no {flag}")
-        if guide and len(path) > 2:
-            code, out = run(path)
-            if code != 0 or not out.strip():
-                problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(path)}` finds nothing: {out.strip()[-300:]}")
+        if not path or path[0] in AS_WRITTEN or path[1:2] == ["guide"]:
+            code, out = run(words)
+            if code != 0 or not out.strip() or re.search(r"^No section of the \w+ guide matches", out, re.M):
+                problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(words)}` fails or finds nothing: {out.strip()[-300:]}")
+                continue
+        else:
+            code, out = run(path + ["--help"])
+            if code != 0:
+                problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(path)} --help` fails: {out.strip()[-300:]}")
+                continue
+            for flag in flags:
+                if flag != "--help" and not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", out):
+                    problems.append(f"{fmt}/SKILL.md: `oxoffice {' '.join(path)}` has no {flag}")
         print(f"  ok  oxoffice {' '.join(words)}")
 
 
