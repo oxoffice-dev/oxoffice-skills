@@ -33,7 +33,7 @@ python-pptx, openpyxl or hand-written XML.
 - ✍️ **Safe edits**: counted find and replace across runs, text edited without losing its formatting, and the input
   never written over.
 - 🔍 **Real tracked changes**: list, accept and reject revisions, and build a redline of two versions.
-- 📌 **Stable, not frozen**: the skills take oxoffice 0.17.0 or any later release and send the agent to the guide
+- 📌 **Stable, not frozen**: the skills take oxoffice 0.18.0 or any later release and send the agent to the guide
   that ships inside it, `oxoffice docx guide` (`pptx`, `xlsx`), written for the version it runs: a new oxoffice does
   not wait for a new plugin.
 - 🧪 **Examples that run**: every example of that guide runs on each push to oxoffice's `main`, against the build
@@ -57,7 +57,7 @@ In Claude Code:
 /plugin install oxoffice@oxoffice-skills
 ```
 
-oxoffice is the one prerequisite, 0.17.0 or later. The skills use the `oxoffice` already installed, else get it
+oxoffice is the one prerequisite, 0.18.0 or later. The skills use the `oxoffice` already installed, else get it
 through `uv`, `pip`, `pixi` or `conda`. Without any of them, they tell you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and
 fall back to the built-in Word, PowerPoint and Excel skills meanwhile.
 

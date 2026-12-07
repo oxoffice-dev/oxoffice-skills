@@ -85,10 +85,7 @@ jobs:
           python-version: "3.12"
       - name: Size, triggers, pages, the same text in the three
         run: python tests/check_skills.py plugin/skills
-      # The skills name `oxoffice <format> guide` and `oxoffice python`, which
-      # 0.18.0 brings. Off until the floor is 0.18.0, in the same pull request.
       - name: Install oxoffice, the floor or the latest release
-        if: false
         env:
           WHICH: ${{ matrix.oxoffice }}
         run: |
@@ -97,5 +94,4 @@ jobs:
           if [ "$WHICH" = floor ]; then python -m pip install "oxoffice==${floors#oxoffice>=}"; else python -m pip install "$floors"; fi
           oxoffice --version
       - name: Every command the skills name runs
-        if: false
         run: python tests/check_skills.py plugin/skills --commands

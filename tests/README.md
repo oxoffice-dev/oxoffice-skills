@@ -15,7 +15,7 @@ Locally, in a new virtual environment (a few seconds for the skills, a few minut
 
 ```bash
 python tests/check_skills.py plugin/skills
-pip install oxoffice==0.17.0            # the floor, or oxoffice, the latest
+pip install oxoffice==0.18.0            # the floor, or oxoffice, the latest
 python tests/check_skills.py plugin/skills --commands
 python tests/check_install.py plugin/skills   # installs through uv, pip, pixi and conda
 ```

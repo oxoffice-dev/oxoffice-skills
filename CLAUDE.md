@@ -20,10 +20,10 @@ Public repository: nothing specific to a company, a project or a person goes in 
 
 ## Rules
 
-1. The skills name one oxoffice release as their floor, in their Setup (`oxoffice>=0.17.0`), and take any later
+1. The skills name one oxoffice release as their floor, in their Setup (`oxoffice>=0.18.0`), and take any later
    one: the guide an agent reads is the one of the version it runs, so a new oxoffice release needs no new plugin.
    Raise the floor only when the skills start naming something an older release lacks: that changes every place
-   that names it (`grep -rn '0\.17\.0' plugin README.md PRIVACY.md CLAUDE.md tests/README.md`, the current floor),
+   that names it (`grep -rn '0\.18\.0' plugin README.md PRIVACY.md CLAUDE.md tests/README.md`, the current floor),
    then publishing per `RELEASE.md`. They hold no script: what an agent needs belongs in oxoffice (its
    `specs/2026-11-20-skill-helpers-in-the-library.md`).
 2. No build here. CI checks the text of the skills, runs every command a `SKILL.md` names against the floor and the
