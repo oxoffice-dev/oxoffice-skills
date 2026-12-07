@@ -1,7 +1,7 @@
 # Privacy
 
-oxoffice-skills is a Claude plugin: three skills and their references, documentation and examples only. It has no
-server, no account and no telemetry.
+oxoffice-skills is a Claude plugin: three skills and the page that says how to install oxoffice, documentation
+only. It has no server, no account and no telemetry.
 
 ## What the plugin collects
 
@@ -11,7 +11,7 @@ for there too. It keeps no copy of your documents and records nothing about you 
 ## What leaves your machine
 
 - **Nothing from your documents.** oxoffice runs locally and makes no network request.
-- **One download, when oxoffice is missing.** The skills use the oxoffice (0.17.0 or later) already on your
+- **One download, when oxoffice is missing.** The skills use the oxoffice (0.18.0 or later) already on your
   machine; otherwise they fetch it once from the channel they find (PyPI through `uv` or `pip`, the prefix.dev conda
   channel through `pixi` or `conda`). That request carries none of your data, and the service's own privacy
   statement applies to it.

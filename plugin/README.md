@@ -33,9 +33,10 @@ python-pptx, openpyxl or hand-written XML.
 - ✍️ **Safe edits**: counted find and replace across runs, text edited without losing its formatting, and the input
   never written over.
 - 🔍 **Real tracked changes**: list, accept and reject revisions, and build a redline of two versions.
-- 📌 **Stable, not frozen**: the skills are written and checked with oxoffice 0.17.0 and run any later release,
-  so a new oxoffice does not wait for a new plugin; CI runs every example against both, every night.
-- 🧪 **Examples that run**: every example of the skills runs on each push to oxoffice's `main`, against the build
+- 📌 **Stable, not frozen**: the skills take oxoffice 0.18.0 or any later release and send the agent to the guide
+  that ships inside it, `oxoffice docx guide` (`pptx`, `xlsx`), written for the version it runs: a new oxoffice does
+  not wait for a new plugin.
+- 🧪 **Examples that run**: every example of that guide runs on each push to oxoffice's `main`, against the build
   of that commit.
 - 📗 **Workbooks without losing anything**: cells, formulas, styles and notes are read as Excel shows them, edited in
   place with every other part kept byte for byte, and written new from a CSV or from code. Formulas are calculated
@@ -56,9 +57,8 @@ In Claude Code:
 /plugin install oxoffice@oxoffice-skills
 ```
 
-oxoffice is the one prerequisite, 0.17.0 or later (the skills are written and checked with 0.17.0). The skills use
-the `oxoffice` already installed, else get it through `uv`, `pip`, `pixi` or `conda`. Without any of them, they
-tell you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and
+oxoffice is the one prerequisite, 0.18.0 or later. The skills use the `oxoffice` already installed, else get it
+through `uv`, `pip`, `pixi` or `conda`. Without any of them, they tell you how to install it from its [official instructions](https://github.com/oxoffice-dev/oxoffice#-install) and
 fall back to the built-in Word, PowerPoint and Excel skills meanwhile.
 
 oxoffice itself is also available on its own, for use outside the skills:
@@ -79,7 +79,7 @@ Details in [`skills/docx/references/install.md`](skills/docx/references/install.
 | [`skills/docx/`](skills/docx/) | the Word skill: reading, writing, editing, comments, tracked changes, redlines, charts, conversions, password-protected files |
 | [`skills/pptx/`](skills/pptx/) | the PowerPoint skill: reading, building, editing, rendering, merging decks, password-protected files |
 | [`skills/xlsx/`](skills/xlsx/) | the Excel skill: reading and writing cells, formulas (calculated) and styles, sheets, rows and columns, tables, validation, comments, diff, PDF and PNG render, CSV in and out, new workbooks, password-protected files |
-| `skills/*/references/` | the CLI and Python references, the table of operations, the recipes, the examples, how to run oxoffice |
+| `skills/*/references/` | how to install and run oxoffice (`install.md`); the rest is in oxoffice's own guide, `oxoffice <format> guide` |
 
 ## 🔒 Privacy
 

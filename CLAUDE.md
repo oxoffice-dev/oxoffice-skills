@@ -7,37 +7,32 @@ Public repository: nothing specific to a company, a project or a person goes in 
 ## Map
 
 - `plugin/`: what users install. Manifest (`.claude-plugin/plugin.json`), skills, icon and README pictures.
-- `plugin/skills/<name>/SKILL.md`: what an agent reads first, with the order in which it finds oxoffice. Keep it
-  under 16 KiB and its description under 800 characters. It holds what an agent must see before acting: Setup, about
-  ten core calls, the damage rules, the recipes (the code inline while it is short, else a line each and the code in
-  `references/recipes.md`). Details go to `references/`: `operations.md` (the
-  table of tasks), `cli.md` (with "Output shapes"), `python-api.md`, `recipes.md`, `examples.md`, `install.md`, and
-  `interop.md` for docx and pptx.
-- `plugin/skills/<name>/references/examples.md` and `recipes.md`, and the `## Core calls` and `## Recipes` of `SKILL.md`: the code
-  that this repository's CI runs (below).
-- `tests/`: the checks of the examples and of the install ways (`tests/README.md`), run by `.github/workflows/ci.yml`.
+- `plugin/skills/<name>/SKILL.md`: what an agent reads first, about 3 kB (`tests/check_skills.py` caps it at 4 KiB):
+  the description that triggers it (under 800 characters), why oxoffice can be trusted, the Setup (the order in
+  which it finds or installs oxoffice) and "run `ox <name> guide` first". The three bodies are one text with the
+  words of their format. `references/install.md` (the same in the three) is the only other page.
+- What to call, the rules that prevent damage, the traps, the examples and the recipes live in oxoffice: its guide
+  (`oxoffice <format> guide`, under `crates/oxoffice-<format>-cli/guide/`), its docstrings (`oxoffice <format> api`)
+  and its `--help`, tested by its CI against the build of each commit (its
+  `specs/2026-12-06-agent-guide-in-the-tool.md`).
+- `tests/`: the checks of the skills and of the install ways (`tests/README.md`), run by `.github/workflows/ci.yml`.
 - `.claude-plugin/marketplace.json`: the marketplace entry. `RELEASE.md`: how a version is published.
 
 ## Rules
 
-1. The skills are written and checked with one oxoffice release, the floor their Setup names (`oxoffice>=0.17.0`),
-   and take any later one: a new oxoffice release needs no new plugin while its API stays stable. CI runs the
-   examples against the floor and the latest release. Raise the floor only when the skills start citing something
-   an older release lacks: that changes every place that names it (`grep -rn '0\.17\.0' plugin README.md
-   PRIVACY.md CLAUDE.md tests/README.md`, the current floor) and means checking every command, flag and Python
-   name the skills cite, then publishing per `RELEASE.md`. They hold no script: what an agent needs belongs in oxoffice (its `specs/2026-11-20-skill-helpers-in-the-library.md`).
-2. No build here. The examples are the contract with oxoffice: this repository's CI runs every block of every
-   `examples.md` and `recipes.md`, and of each `## Core calls` and `## Recipes`, against the floor and the latest release, checks that every name the skills cite exists, and
-   installs oxoffice by every way `install.md` documents on Linux, macOS and Windows (conda where the runner has it), on
-   each push, pull request and night
-   (`tests/README.md` says how to run it locally). Run it before pushing a change to the skills.
-3. An example reads `report.docx`, `deck.pptx` or `budget.xlsx` (the recipes `ledger.xlsx`) and writes new files; `ox` is the CLI, `oxpy` the Python (shell
-   functions, which work in bash and zsh), and blocks run in order in one folder. Known limits come from
-   `oxoffice limitations docx|pptx|xlsx`, not from a page here.
+1. The skills name one oxoffice release as their floor, in their Setup (`oxoffice>=0.18.0`), and take any later
+   one: the guide an agent reads is the one of the version it runs, so a new oxoffice release needs no new plugin.
+   Raise the floor only when the skills start naming something an older release lacks: that changes every place
+   that names it (`grep -rn '0\.18\.0' plugin README.md PRIVACY.md CLAUDE.md tests/README.md`, the current floor),
+   then publishing per `RELEASE.md`. They hold no script: what an agent needs belongs in oxoffice (its
+   `specs/2026-11-20-skill-helpers-in-the-library.md`).
+2. No build here. CI checks the text of the skills, runs every command a `SKILL.md` names against the floor and the
+   latest release, and installs oxoffice by every way `install.md` documents on Linux, macOS and Windows (conda
+   where the runner has it), on each push, pull request and night (`tests/README.md` says how to run it locally).
+   Run it before pushing a change to the skills.
+3. Nothing about how to use oxoffice is written here: a task, a call, a trap, a rule or an example goes to oxoffice's
+   guide, a docstring or a help text (its `CLAUDE.md` rule 3; a trap is designed away first, its rule 11), where its
+   CI checks it against the code. A skill changes for what triggers it, how oxoffice is installed, or the commands
+   that lead to the guide. Known limits come from `oxoffice limitations docx|pptx|xlsx`.
 4. Conventional commits, lowercase subject. Never commit or push unless asked. No attribution lines.
 5. Never leave a document open in Word, PowerPoint or another GUI app.
-6. A trap (a surprise in the API: a value accepted and ignored, an order that matters, a misleading default) is
-   designed away in oxoffice before it is labelled here (oxoffice `CLAUDE.md` rule 11). Before a skill gains a trap
-   or a warning, ask whether oxoffice can remove it; if so, fix it there first. When the fix waits, link the oxoffice
-   issue that asks for it, or open one if none exists. Traps that come from how Word, PowerPoint, Excel or the file
-   format behave need no issue. The skill note goes when the floor release carries the fix.

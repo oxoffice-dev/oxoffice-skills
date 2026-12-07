@@ -1,13 +1,15 @@
-"""Run every way of installing oxoffice that the skills document (references/install.md, the same in both skills),
-as written, and check that each gives the version the skills ask for, their floor (`oxoffice>=X` in their Setup) or
-a later one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
+"""Run every way of installing oxoffice that the skills document (references/install.md, the same in the three
+skills), as written, and check that each gives the version the skills ask for, their floor (`oxoffice>=X` in their
+Setup) or a later one: `ox --version` and, where the way defines it, `oxpy` importing oxoffice.docx, oxoffice.pptx and oxoffice.xlsx.
 
     python tests/check_install.py plugin/skills
 
 Each bash block that defines `ox` (all ways but "Already installed") runs under `bash -euo pipefail` with a fresh
-HOME and no XDG_CACHE_HOME, with the checks appended; a way renamed or gone fails the run. On Windows the block gets
-the substitutions install.md gives for Git Bash (`python` for `python3`, `Scripts` for `bin`, `/python` for
-`/bin/python`), and a way whose tool is missing here (conda on some runners) is reported as skipped, not passed.
+HOME and no XDG_CACHE_HOME, with the checks appended; a way renamed or gone fails the run. A way that keeps an
+environment between sessions (under the cache) runs first with a release older than the floor: run again as written,
+it must raise it. On Windows the block gets the substitutions install.md gives for Git Bash (`python` for `python3`,
+`Scripts` for `bin`, `/python` for `/bin/python`), and a way whose tool is missing here (conda on some runners) is
+reported as skipped, not passed.
 """
 
 import os
@@ -88,12 +90,18 @@ def main():
         env = {k: v for k, v in os.environ.items() if k != "XDG_CACHE_HOME"}
         env.update(HOME=home)
         for title, code in found:
-            needs = "conda" if "conda create" in code else "pixi" if "pixi exec" in code else (
+            needs = "conda" if re.search(r"(?<![\w./-])conda ", code) else "pixi" if "pixi exec" in code else (
                 "uvx" if "uvx" in code else None)
             if needs and not shutil.which(needs):
                 results[title] = f"skipped: no {needs} on this runner"
                 print(f"::warning::{title}: not checked, no {needs} on this runner", flush=True)
                 continue
+            if "XDG_CACHE_HOME" in code:
+                older = code.replace(f"oxoffice>={version}", f"oxoffice<{version}") + "\nox --version\n"
+                if not run(f"{title}, first with a release older than {version}",
+                           for_windows(title, older) if WINDOWS else older, env):
+                    results[title] = "FAIL"
+                    continue
             script = (for_windows(title, code) if WINDOWS else code) + "\n" + check(version, "oxpy()" in code)
             results[title] = "ok" if run(title, script, env) else "FAIL"
     print(f"\noxoffice {version}, {sys.platform}:")
